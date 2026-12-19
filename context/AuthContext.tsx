@@ -116,7 +116,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return msg;
   };
 
-  // Login against Firebase Auth + collection 'testing'
+  // Login against Firebase Auth + collection 'users'
   const loginWithDatabase = useCallback(
     async (
       email: string,
@@ -137,20 +137,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           // Will check Firestore document password below as fallback
         }
 
-        // Step 2: Query / Verify Firestore 'testing' collection
+        // Step 2: Query / Verify Firestore 'users' collection
         let docFound = false;
         let docId = firebaseUid || "";
         let docRole = "";
         let docName = "";
         let docPassword = "";
+        let docStatus = "";
 
         try {
-          const q = query(collection(db, "testing"), where("email", "==", trimmedEmail));
+          const q = query(collection(db, "users"), where("email", "==", trimmedEmail));
           let snapshot = await getDocs(q);
 
           if (snapshot.empty) {
             // Fallback to full collection scan only if exact lowercase query returned empty
-            snapshot = await getDocs(collection(db, "testing"));
+            snapshot = await getDocs(collection(db, "users"));
           }
 
           if (!snapshot.empty) {
@@ -162,6 +163,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 docId = docSnap.id;
                 if (data.role) docRole = String(data.role).trim().toLowerCase();
                 if (data.name) docName = String(data.name);
+                if (data.status) docStatus = String(data.status).trim().toLowerCase();
                 if (data.password !== undefined && data.password !== null) {
                   docPassword = String(data.password);
                 }
@@ -176,7 +178,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (!docFound && !authSuccess) {
           return {
             success: false,
-            error: "User collection 'testing' me nahi mila. Kripya registered email enter karein.",
+            error: "User collection 'users' me nahi mila. Kripya registered email enter karein.",
+          };
+        }
+
+        if (docFound && docStatus && docStatus !== "active") {
+          return {
+            success: false,
+            error: "Aapka account active nahi hai. Kripya admin se sampark karein.",
           };
         }
 

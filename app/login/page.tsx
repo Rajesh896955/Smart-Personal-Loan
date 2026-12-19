@@ -29,7 +29,6 @@ export default function LoginPage() {
     setIsSubmitting(false);
 
     if (res.success) {
-      setSuccessMsg(`Login successful as ${res.role || "user"}! Redirecting...`);
       if (res.role === "admin" || res.role === "view" || res.role === "viewer") {
         setTimeout(() => {
           router.push("/admin");

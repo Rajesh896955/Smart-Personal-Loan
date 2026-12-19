@@ -629,15 +629,15 @@ function ClientManagementContent() {
                     <div className="rounded-xl bg-white border border-slate-200 shadow-2xs overflow-hidden">
                         <div className="overflow-x-auto">
                             <table className="w-full text-left text-sm">
-                                <thead className="bg-[#F8FAFC] border-b border-slate-200 text-slate-500 font-bold uppercase text-xs tracking-wider">
+                                <thead className="bg-[#F8FAFC] border-b border-slate-200 text-slate-500 font-bold text-xs tracking-wider">
                                     <tr>
-                                        <th className="py-4 px-6 whitespace-nowrap">CLIENT ID</th>
-                                        <th className="py-4 px-6 whitespace-nowrap">FULL NAME</th>
-                                        <th className="py-4 px-6 whitespace-nowrap">MOBILE</th>
-                                        <th className="py-4 px-6 whitespace-nowrap">CITY / ADDRESS</th>
+                                        <th className="py-4 px-6 whitespace-nowrap">Client Id</th>
+                                        <th className="py-4 px-6 whitespace-nowrap">Full Name</th>
+                                        <th className="py-4 px-6 whitespace-nowrap">Mobile</th>
+                                        <th className="py-4 px-6 whitespace-nowrap">City / Address</th>
                                         <th className="py-4 px-6 whitespace-nowrap">Loan Amount</th>
-                                        <th className="py-4 px-6 whitespace-nowrap">STATUS</th>
-                                        <th className="py-4 px-6 text-right whitespace-nowrap">ACTION</th>
+                                        <th className="py-4 px-6 whitespace-nowrap">Status</th>
+                                        <th className="py-4 px-6 text-right whitespace-nowrap">Action</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-slate-100 text-slate-700">

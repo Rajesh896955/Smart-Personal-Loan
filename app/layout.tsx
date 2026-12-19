@@ -14,8 +14,13 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Money Invest",
-  description: "Money Invest application powered by Firebase",
+  title: "Easy Personal Loan",
+  description: "Easy Personal Loan application powered by Firebase",
+  icons: {
+    icon: "/images/logo.avif",
+    shortcut: "/images/logo.avif",
+    apple: "/images/logo.avif",
+  },
 };
 
 export default function RootLayout({

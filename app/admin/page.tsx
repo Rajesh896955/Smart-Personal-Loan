@@ -111,7 +111,7 @@ export default function AdminDashboardPage() {
   // Re-usable refresh function with caching
   const refreshTestingDocs = useCallback(async () => {
     try {
-      const snap = await getDocs(collection(db, "testing"));
+      const snap = await getDocs(collection(db, "users"));
       setErrorMsg("");
       const list: TestingDoc[] = [];
       snap.forEach((d) => {
@@ -139,7 +139,7 @@ export default function AdminDashboardPage() {
   useEffect(() => {
     let isMounted = true;
     if (!authLoading && user && (user.role === "admin" || user.role === "view" || user.role === "viewer")) {
-      getDocs(collection(db, "testing"))
+      getDocs(collection(db, "users"))
         .then((snap) => {
           if (!isMounted) return;
           const list: TestingDoc[] = [];
@@ -222,7 +222,7 @@ export default function AdminDashboardPage() {
         workLocation: modalLocation.trim() || "Pune",
       };
 
-      await setDoc(doc(db, "testing", generatedTeamId), fullMemberPayload);
+      await setDoc(doc(db, "users", generatedTeamId), fullMemberPayload);
 
       setSuccessMsg(`User '${modalName}' successfully added with role '${modalRole}' to 'testing' collection! (ID: ${generatedTeamId})`);
       setModalName("");
@@ -254,7 +254,7 @@ export default function AdminDashboardPage() {
     setSuccessMsg("");
 
     try {
-      await deleteDoc(doc(db, "testing", docToDelete.id));
+      await deleteDoc(doc(db, "users", docToDelete.id));
       setSuccessMsg(`User '${docToDelete.name || docToDelete.email}' successfully deleted.`);
       setDocToDelete(null);
       await refreshTestingDocs();
@@ -286,11 +286,9 @@ export default function AdminDashboardPage() {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-4 text-center text-slate-900">
         <div className="max-w-md space-y-4 rounded-2xl bg-white p-8 sm:p-10 border border-slate-200 shadow-xl">
-          <div className="text-4xl">🚫</div>
+          <div className="text-4xl"></div>
           <h1 className="text-2xl font-bold text-red-600">Access Restricted</h1>
-          <p className="text-sm text-slate-600">
-            Aapko is page ka access nahi hai. Sirf database <code className="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-[#0545F0] font-bold">testing</code> collection me role <code className="font-mono font-bold text-slate-900">admin</code> ya <code className="font-mono font-bold text-slate-900">viewer</code> wale accounts hi access kar sakte hain.
-          </p>
+
           <div className="pt-2">
             <Link
               href="/login"
@@ -328,35 +326,17 @@ export default function AdminDashboardPage() {
           <div className="flex items-center gap-3">
             <span
               className={`px-3 py-1 rounded-full text-xs font-bold uppercase flex items-center gap-1.5 ${isAdmin
-                  ? "bg-emerald-50 text-emerald-700 border border-emerald-300"
-                  : "bg-amber-50 text-amber-800 border border-amber-300"
+                ? "bg-emerald-50 text-emerald-700 border border-emerald-300"
+                : "bg-amber-50 text-amber-800 border border-amber-300"
                 }`}
             >
-              {isAdmin ? "👑 Admin Access" : "👁️ View Only"}
+              {isAdmin ? " Admin Access" : " View Only"}
             </span>
           </div>
         </header>
 
         {/* Main Content */}
         <main className="p-6 sm:p-10 space-y-8 flex-1 max-w-7xl w-full">
-          {/* View Mode Notice Banner */}
-          {isView && (
-            <div className="rounded-xl bg-amber-50 border border-amber-300 p-4 text-amber-900 text-xs flex items-center justify-between shadow-xs">
-              <div className="flex items-center gap-2.5">
-                <span className="text-xl">👁️</span>
-                <div>
-                  <div className="font-bold text-amber-950">View-Only Mode Active</div>
-                  <p className="text-amber-800 mt-0.5">
-                    Aapka role <strong>view</strong> hai. Aap database ke sabhi records aur statistics check kar sakte hain, lekin data <strong>Add</strong>, <strong>Update</strong> ya <strong>Delete</strong> karne ke permissions sirf <strong>Admin</strong> ke paas hain.
-                  </p>
-                </div>
-              </div>
-              <span className="px-2.5 py-1 rounded-md bg-amber-200 text-amber-900 font-mono text-[10px] font-bold uppercase tracking-wider">
-                Read-Only
-              </span>
-            </div>
-          )}
-
           {/* Alerts */}
           {errorMsg && (
             <div className="rounded-xl bg-amber-50 p-4 border border-amber-300 text-xs text-amber-900 space-y-2">
@@ -384,35 +364,26 @@ export default function AdminDashboardPage() {
           {/* Stats Row */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
             <div className="rounded-2xl bg-white border border-slate-200 p-6 shadow-xs">
-              <div className="text-xs font-mono text-slate-500 uppercase font-semibold">Total Documents</div>
-              <div className="text-3xl font-black text-slate-900 mt-2">{docs.length}</div>
+              <div className="text-sm font-bold text-black font-bold">Total Documents</div>
+              <div className="text-xl font-black text-slate-900 mt-2">{docs.length}</div>
 
             </div>
             <div className="rounded-2xl bg-white border border-slate-200 p-6 shadow-xs">
-              <div className="text-xs font-mono text-[#0545F0] uppercase font-semibold">Admins</div>
-              <div className="text-3xl font-black text-[#0545F0] mt-2">{adminCount}</div>
+              <div className="text-sm font-bold text-black font-bold">Admins</div>
+              <div className="text-xl font-black text-black mt-2">{adminCount}</div>
 
             </div>
             <div className="rounded-2xl bg-white border border-slate-200 p-6 shadow-xs">
-              <div className="text-xs font-mono text-amber-600 uppercase font-semibold">Viewers</div>
-              <div className="text-3xl font-black text-amber-600 mt-2">{viewCount}</div>
+              <div className="text-sm font-bold text-black font-bold">Viewers</div>
+              <div className="text-xl font-black text-black mt-2">{viewCount}</div>
 
             </div>
           </div>
-
-
-       
-
-        
 
           {/* Delete Confirmation Popup Modal */}
           {docToDelete && (
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
               <div className="w-full max-w-md rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden p-6 text-center space-y-4">
-                <div className="h-14 w-14 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center text-2xl mx-auto border border-red-100">
-                  🗑️
-                </div>
-
                 <div>
                   <h3 className="text-lg font-bold text-slate-900">
                     Are you sure you want to delete?
@@ -576,7 +547,6 @@ export default function AdminDashboardPage() {
             </div>
           )}
 
-         
         </main>
       </div>
     </div>

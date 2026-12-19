@@ -31,10 +31,7 @@ interface TeamMemberRecord {
     teamMemberId?: string;
     workLocation?: string;
     status?: string;
-    employmentType?: string;
     gender?: string;
-    totalBookingsHandled?: number;
-    totalVenuesManaged?: number;
     createdAt?: string;
     createdBy?: string;
     uid?: string;
@@ -68,8 +65,6 @@ export default function TeamMemberPage() {
     const [phone, setPhone] = useState<string>("");
     const [workLocation, setWorkLocation] = useState<string>("Pune");
     const [gender, setGender] = useState<string>("male");
-    const [employmentType, setEmploymentType] = useState<string>("full_time");
-
     const isAdmin = user?.role === "admin";
     const isView = user?.role === "view" || user?.role === "viewer";
 
@@ -163,10 +158,7 @@ export default function TeamMemberPage() {
             teamMemberId: (data.teamMemberId as string) || d.id,
             workLocation: (data.workLocation as string) || "Pune",
             status: (data.status as string) || "active",
-            employmentType: (data.employmentType as string) || "full_time",
             gender: (data.gender as string) || "male",
-            totalBookingsHandled: Number(data.totalBookingsHandled) || 0,
-            totalVenuesManaged: Number(data.totalVenuesManaged) || 0,
             createdAt: formatTimestamp(data.createdAt),
             createdBy: (data.createdBy as string) || "admin",
             uid: (data.uid as string) || "",
@@ -175,7 +167,7 @@ export default function TeamMemberPage() {
 
     const fetchMembers = useCallback(async () => {
         try {
-            const snap = await getDocs(collection(db, "testing"));
+            const snap = await getDocs(collection(db, "users"));
             setErrorMsg("");
             const list: TeamMemberRecord[] = [];
             snap.forEach((d) => {
@@ -194,7 +186,7 @@ export default function TeamMemberPage() {
     useEffect(() => {
         let isMounted = true;
         if (!authLoading && user && (user.role === "admin" || user.role === "view" || user.role === "viewer")) {
-            getDocs(collection(db, "testing"))
+            getDocs(collection(db, "users"))
                 .then((snap) => {
                     if (!isMounted) return;
                     const list: TeamMemberRecord[] = [];
@@ -242,13 +234,8 @@ export default function TeamMemberPage() {
             const fullMemberPayload = {
                 createdAt: now,
                 createdBy: user?.email || "admin",
-                dateOfBirth: Timestamp.fromDate(new Date("2002-10-30T10:03:00+05:30")),
                 email: email.trim().toLowerCase(),
-                emailNotificationsEnabled: true,
-                employmentType: employmentType || "full_time",
-                failedLoginAttempts: 0,
                 gender: gender || "male",
-                isEmailVerified: false,
                 joiningDate: now,
                 lastActionAt: null,
                 lastLoginAt: null,
@@ -261,21 +248,17 @@ export default function TeamMemberPage() {
                 phone: phone.trim(),
                 profileImage: "",
                 role: role, // "admin", "viewer", "accounts", "dispatch", etc.
-                smsNotificationsEnabled: true,
                 status: "active",
                 teamMemberId: generatedTeamId,
-                totalBookingsHandled: 0,
-                totalVenuesManaged: 0,
                 uid: generatedUid,
                 updatedAt: now,
                 updatedBy: user?.email || "admin",
                 workLocation: workLocation.trim() || "Pune",
             };
 
-            // Save into collection 'testing' using generatedTeamId as doc id
-            await setDoc(doc(db, "testing", generatedTeamId), fullMemberPayload);
-
-            setSuccessMsg(`Team member '${name}' successfully added! (ID: ${generatedTeamId})`);
+            // Save into collection 'users' using Firebase auto-generated random document ID
+            const newDocRef = doc(collection(db, "users"));
+            await setDoc(newDocRef, fullMemberPayload);
 
             // Reset form fields
             setName("");
@@ -310,7 +293,7 @@ export default function TeamMemberPage() {
         setSuccessMsg("");
 
         try {
-            await deleteDoc(doc(db, "testing", memberToDelete.id));
+            await deleteDoc(doc(db, "users", memberToDelete.id));
             setSuccessMsg(`Successfully deleted '${memberToDelete.name || memberToDelete.email}'.`);
             setMemberToDelete(null);
             await fetchMembers();
@@ -476,16 +459,16 @@ export default function TeamMemberPage() {
                     <div className="rounded-xl bg-white border border-slate-200 shadow-2xs overflow-hidden">
                         <div className="overflow-x-auto">
                             <table className="w-full text-left text-sm">
-                                <thead className="bg-[#F8FAFC] border-b border-slate-200 text-slate-500 font-bold uppercase text-xs tracking-wider">
+                                <thead className="bg-[#F8FAFC] border-b border-slate-200 text-slate-500 font-bold text-xs tracking-wider">
                                     <tr>
-                                        <th className="py-3 px-3 sm:px-4 whitespace-nowrap">NAME</th>
-                                        <th className="py-3 px-3 sm:px-4 whitespace-nowrap">EMAIL</th>
-                                        <th className="py-3 px-3 sm:px-4 whitespace-nowrap">GENDER</th>
-                                        <th className="py-3 px-3 sm:px-4 whitespace-nowrap">PHONE</th>
-                                        <th className="py-3 px-3 sm:px-4 whitespace-nowrap">CREATED AT</th>
-                                        <th className="py-3 px-3 sm:px-4 whitespace-nowrap">USER TYPE</th>
-                                        <th className="py-3 px-3 sm:px-4 whitespace-nowrap">STATUS</th>
-                                        <th className="py-3 px-3 sm:px-4 whitespace-nowrap">ACTION</th>
+                                        <th className="py-3 px-3 sm:px-4 whitespace-nowrap">Name</th>
+                                        <th className="py-3 px-3 sm:px-4 whitespace-nowrap">Email</th>
+                                        <th className="py-3 px-3 sm:px-4 whitespace-nowrap">Gender</th>
+                                        <th className="py-3 px-3 sm:px-4 whitespace-nowrap">Phone</th>
+                                        <th className="py-3 px-3 sm:px-4 whitespace-nowrap">Created At</th>
+                                        <th className="py-3 px-3 sm:px-4 whitespace-nowrap">User Type</th>
+                                        <th className="py-3 px-3 sm:px-4 whitespace-nowrap">Status</th>
+                                        <th className="py-3 px-3 sm:px-4 whitespace-nowrap">Action</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-slate-100 text-slate-700">
@@ -584,8 +567,8 @@ export default function TeamMemberPage() {
                                                     </td>
 
                                                     {/* ACTION */}
-                                                    <td className="py-3 px-3 sm:px-4 text-right whitespace-nowrap">
-                                                        <div className="flex items-center justify-end gap-2">
+                                                    <td className="py-3 px-3 sm:px-4 text-left whitespace-nowrap">
+                                                        <div className="flex items-center justify-start gap-2">
                                                             {/* View Button with Eye Icon matching image */}
                                                             <Link
                                                                 href={`/team-member/${encodeURIComponent(m.id)}`}
@@ -638,9 +621,7 @@ export default function TeamMemberPage() {
                                 </span>
                                 <div>
                                     <h3 className="text-base font-bold text-slate-900">Add New Team Member</h3>
-                                    <p className="text-xs text-slate-500">
-                                        Collection: <code className="font-mono text-[#0545F0]">testing</code>
-                                    </p>
+
                                 </div>
                             </div>
                             <button
@@ -750,9 +731,6 @@ export default function TeamMemberPage() {
                                     >
                                         <option value="Admin">Admin</option>
                                         <option value="viewer">Viewer</option>
-                                        <option value="Accounts">Accounts</option>
-                                        <option value="dispatch">dispatch</option>
-                                        <option value="Custom">Custom</option>
                                     </select>
                                 </div>
 

@@ -62,24 +62,20 @@ export default function Sidebar() {
             {/* Top Brand */}
             <div>
                 <div className="h-16 sm:h-20 flex items-center px-6 border-b border-slate-100 gap-3">
-                    <span className="h-9 w-9 rounded-xl bg-[#0545F0] text-white flex items-center justify-center font-black text-sm shadow-xs">
-                        MI
-                    </span>
+                    <img
+                        src="/images/logo.avif"
+                        alt="Easy Personal Loan"
+                        className="h-9 w-9 rounded-xl object-contain shrink-0"
+                    />
                     <div>
                         <div className="font-extrabold text-sm text-slate-900 tracking-tight">
-                            Money Invest
-                        </div>
-                        <div className="text-[10px] text-slate-500 font-mono uppercase">
-                            Management Portal
+                            Easy Personal Loan
                         </div>
                     </div>
                 </div>
 
                 {/* Navigation Links */}
                 <div className="p-4 space-y-1">
-                    <div className="px-3 py-2 text-[10px] font-mono uppercase font-bold text-slate-400 tracking-wider">
-                        Navigation
-                    </div>
                     {navItems.map((item) => {
                         const isActive = pathname === item.href;
                         return (
@@ -102,18 +98,7 @@ export default function Sidebar() {
             {/* User Info & Footer */}
             <div className="p-4 pb-8 border-t border-slate-100 space-y-3 bg-white">
                 {user && (
-                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1.5">
-                        <div className="flex items-center justify-between">
-
-                            <span
-                                className={`px-2 py-0.5 rounded text-[9px] font-mono font-bold uppercase ${isAdmin
-                                    ? "bg-blue-50 text-[#0545F0] border border-blue-200"
-                                    : "bg-amber-50 text-amber-800 border border-amber-200"
-                                    }`}
-                            >
-                                {user.role}
-                            </span>
-                        </div>
+                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs">
                         <div className="font-semibold text-slate-900 truncate" title={user.email}>
                             {user.email}
                         </div>

@@ -12,12 +12,13 @@
     "seed:rajesh": "node scripts/seed-rajesh-member.mjs"
   },
   "dependencies": {
+    "@google-cloud/firestore": "^9.4.1",
     "firebase": "^13.1.0",
     "firebase-admin": "^14.6.0",
     "lucide-react": "^1.65.0",
-    "next": "16.4.3",
-    "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "next": "^16.4.3",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "^4",

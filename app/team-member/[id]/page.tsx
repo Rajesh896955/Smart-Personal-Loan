@@ -35,19 +35,11 @@ interface MemberDetails {
     teamMemberId?: string;
     workLocation?: string;
     status?: string;
-    employmentType?: string;
     gender?: string;
-    totalBookingsHandled?: number;
-    totalVenuesManaged?: number;
-    isEmailVerified?: boolean;
-    emailNotificationsEnabled?: boolean;
-    smsNotificationsEnabled?: boolean;
-    failedLoginAttempts?: number;
     loginCount?: number;
     uid?: string;
     profileImage?: string;
     permissions?: string[];
-    dateOfBirth?: string;
     joiningDate?: string;
     createdAt?: string;
     createdBy?: string;
@@ -174,28 +166,12 @@ function TeamMemberDetailContent() {
             role: (data.role as string) || "Custom",
             phone: extractPhone(data),
             teamMemberId: (data.teamMemberId as string) || id,
-            workLocation: (data.workLocation as string) || "Punjabi Bagh",
+            workLocation: (data.workLocation as string) || " ",
             status: (data.status as string) || "active",
-            employmentType: (data.employmentType as string) || "full_time",
             gender: (data.gender as string) || "female",
-            totalBookingsHandled: Number(data.totalBookingsHandled) || 0,
-            totalVenuesManaged: Number(data.totalVenuesManaged) || 0,
-            isEmailVerified: Boolean(data.isEmailVerified),
-            emailNotificationsEnabled: data.emailNotificationsEnabled !== false,
-            smsNotificationsEnabled: data.smsNotificationsEnabled !== false,
-            failedLoginAttempts: Number(data.failedLoginAttempts) || 0,
             loginCount: Number(data.loginCount) || 0,
             uid: (data.uid as string) || "",
             profileImage: (data.profileImage as string) || "",
-            permissions: Array.isArray(data.permissions) && (data.permissions as string[]).length > 0
-                ? (data.permissions as string[])
-                : [
-                    "View Live Site Traffic.",
-                    "View and Add Product in Inventory.",
-                    "View, Add, Edit and Delet Bundle Offers.",
-                    "View Distributor Inquiries.",
-                ],
-            dateOfBirth: formatTimestamp(data.dateOfBirth),
             joiningDate: formatTimestamp(data.joiningDate),
             createdAt: formatTimestamp(data.createdAt),
             createdBy: (data.createdBy as string) || "admin",
@@ -211,17 +187,17 @@ function TeamMemberDetailContent() {
 
         const fetchPromise = cleanId.includes("@")
             ? getDocs(
-                  query(
-                      collection(db, "testing"),
-                      where("email", "==", cleanId.toLowerCase())
-                  )
-              )
+                query(
+                    collection(db, "users"),
+                    where("email", "==", cleanId.toLowerCase())
+                )
+            )
             : Promise.allSettled([
-                  getDoc(doc(db, "testing", cleanId)),
-                  getDocs(
-                      query(collection(db, "testing"), where("teamMemberId", "==", cleanId))
-                  ),
-              ]);
+                getDoc(doc(db, "users", cleanId)),
+                getDocs(
+                    query(collection(db, "users"), where("teamMemberId", "==", cleanId))
+                ),
+            ]);
 
         fetchPromise
             .then((result) => {
@@ -273,7 +249,7 @@ function TeamMemberDetailContent() {
         setErrorMsg("");
 
         try {
-            await updateDoc(doc(db, "testing", member.id), {
+            await updateDoc(doc(db, "users", member.id), {
                 status: newStatus,
                 updatedAt: Timestamp.now(),
             });
@@ -300,7 +276,7 @@ function TeamMemberDetailContent() {
         setErrorMsg("");
 
         try {
-            await deleteDoc(doc(db, "testing", member.id));
+            await deleteDoc(doc(db, "users", member.id));
             removeCachedTeamMember(member.id);
             if (member.teamMemberId) removeCachedTeamMember(member.teamMemberId);
             setSuccessMsg(`Successfully deleted '${member.name}'. Redirecting...`);
@@ -376,7 +352,7 @@ function TeamMemberDetailContent() {
                 updatedBy: user?.email || "admin",
             };
 
-            await updateDoc(doc(db, "testing", member.id), updatePayload);
+            await updateDoc(doc(db, "users", member.id), updatePayload);
 
             setMember((prev) =>
                 prev
@@ -676,18 +652,12 @@ function TeamMemberDetailContent() {
                                         <label className="block text-sm sm:text-sm font-semibold text-slate-700 mb-2">
                                             Profile Image
                                         </label>
-                                        <div className="h-24 w-24 rounded-full border-2 border-blue-200 bg-white shadow-2xs flex items-center justify-center p-2">
-                                            {member.profileImage ? (
-                                                <img
-                                                    src={member.profileImage}
-                                                    alt={member.name}
-                                                    className="h-full w-full rounded-full object-cover"
-                                                />
-                                            ) : (
-                                                <div className="font-mono font-extrabold text-slate-800 text-xl tracking-wider">
-                                                    MI
-                                                </div>
-                                            )}
+                                        <div className="h-24 w-24 rounded-full border-2 border-blue-200 bg-white shadow-2xs flex items-center justify-center p-2 overflow-hidden">
+                                            <img
+                                                src={member.profileImage || "/images/logo.avif"}
+                                                alt={member.name || "Profile"}
+                                                className="h-full w-full object-contain"
+                                            />
                                         </div>
                                     </div>
 
@@ -740,70 +710,6 @@ function TeamMemberDetailContent() {
                                 </div>
                             </div>
 
-                            {/* Access Permissions Section matching screenshot */}
-                            <div className="pt-6 border-t border-slate-100">
-                                <div className="flex items-center justify-between mb-1">
-                                    <h2 className="text-base sm:text-lg font-bold text-slate-900">
-                                        Access Permissions
-                                    </h2>
-                                    {isEditing && (
-                                        <span className="text-xs sm:text-sm text-blue-600 font-medium">
-                                            Click card to enable/disable
-                                        </span>
-                                    )}
-                                </div>
-                                <p className="text-xs sm:text-sm text-slate-500 mb-4">
-                                    List of actions this user is authorized to perform.
-                                </p>
-
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    {(isEditing ? defaultPermissions : displayPermissions).map((perm, idx) => {
-                                        const isGranted = isEditing
-                                            ? editPermissions.includes(perm)
-                                            : true;
-                                        return (
-                                            <div
-                                                key={idx}
-                                                onClick={() => isEditing && handleToggleEditPermission(perm)}
-                                                className={`rounded-xl p-3.5 flex items-center gap-3 transition-all ${isEditing ? "cursor-pointer select-none hover:shadow-xs" : ""
-                                                    } ${isGranted
-                                                        ? "bg-[#F0FDF4] border border-[#DCFCE7]"
-                                                        : "bg-slate-50 border border-slate-200 opacity-50"
-                                                    }`}
-                                            >
-                                                <div
-                                                    className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 ${isGranted
-                                                        ? "bg-emerald-600 text-white"
-                                                        : "border border-slate-300 bg-white"
-                                                        }`}
-                                                >
-                                                    {isGranted && (
-                                                        <svg
-                                                            className="w-3.5 h-3.5"
-                                                            fill="none"
-                                                            stroke="currentColor"
-                                                            viewBox="0 0 24 24"
-                                                        >
-                                                            <path
-                                                                strokeLinecap="round"
-                                                                strokeLinejoin="round"
-                                                                strokeWidth={3}
-                                                                d="M5 13l4 4L19 7"
-                                                            />
-                                                        </svg>
-                                                    )}
-                                                </div>
-                                                <span
-                                                    className={`text-xs sm:text-sm font-semibold ${isGranted ? "text-emerald-950" : "text-slate-500"
-                                                        }`}
-                                                >
-                                                    {perm}
-                                                </span>
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-                            </div>
 
                             {/* Bottom Action Controls: Edit Button on the left side of Delete User */}
                             {isAdmin && (

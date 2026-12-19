@@ -30,20 +30,16 @@ const auth: Auth = getAuth(app);
 let db: Firestore;
 if (typeof window !== "undefined") {
   try {
-    db = initializeFirestore(
-      app,
-      {
-        localCache: persistentLocalCache({
-          tabManager: persistentMultipleTabManager(),
-        }),
-      },
-      "default"
-    );
+    db = initializeFirestore(app, {
+      localCache: persistentLocalCache({
+        tabManager: persistentMultipleTabManager(),
+      }),
+    });
   } catch {
-    db = getFirestore(app, "default");
+    db = getFirestore(app);
   }
 } else {
-  db = getFirestore(app, "default");
+  db = getFirestore(app);
 }
 
 const storage: FirebaseStorage = getStorage(app);
