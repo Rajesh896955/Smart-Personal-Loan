@@ -1493,7 +1493,7 @@ function ClientManagementContent() {
                                                                 </div>
                                                             </div>
 
-                                                            {/* Total Amount Payable */}
+                                                            {/* Total Investment Payable */}
                                                             <div className="p-3.5 rounded-xl bg-slate-900 text-white border border-slate-800">
                                                                 <div className="text-[10px] text-slate-300 font-bold uppercase tracking-wider">
                                                                     Total Payable
@@ -1553,7 +1553,7 @@ function ClientManagementContent() {
                                                                 </div>
                                                             </div>
 
-                                                            {/* Total Amount Payable */}
+                                                            {/* Total Investment Payable */}
                                                             <div className="p-3.5 rounded-xl bg-slate-900 text-white border border-slate-800">
                                                                 <div className="text-[10px] text-slate-300 font-bold uppercase tracking-wider">
                                                                     Total Payable

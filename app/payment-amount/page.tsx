@@ -318,7 +318,7 @@ export function PaymentAmountSection({
                                     <td className="py-3 px-4">
                                         <Link
                                             href={`/payment-amount/${item.id}`}
-                                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 font-semibold text-xs transition-colors"
+                                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-50 text-black hover:bg-blue-100 font-semibold text-xs transition-colors"
                                         >
                                             <svg
                                                 xmlns="http://www.w3.org/2000/svg"

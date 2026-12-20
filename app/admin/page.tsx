@@ -337,7 +337,7 @@ export default function AdminDashboardPage() {
 
   const { filteredPaid, filterLabel } = useMemo(() => {
     const labelMap: Record<string, string> = {
-      today: "Today Paid",
+      today: "Today's Revenue",
       yesterday: "Yesterday Paid",
       tomorrow: "Tomorrow Paid",
       this_week: "This Week Paid",
@@ -348,7 +348,7 @@ export default function AdminDashboardPage() {
       last_year: "Last Year Paid",
       custom: "Custom Range Paid",
     };
-    const label = labelMap[dateFilter] || "Today Paid";
+    const label = labelMap[dateFilter] || "Today's Revenue";
 
     if (!now || totalPaid === null) {
       return { filteredPaid: null, filterLabel: label };
@@ -564,14 +564,14 @@ export default function AdminDashboardPage() {
           {/* Stats Row */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div className="rounded-2xl bg-white border border-slate-200 p-6 shadow-xs">
-              <div className="text-sm font-bold text-black">Total Clients</div>
+              <div className="text-sm font-bold text-black">Customers</div>
               <div className="text-xl font-black text-[#0545F0] mt-2">
                 {totalClients !== null ? totalClients : "—"}
               </div>
 
             </div>
             <div className="rounded-2xl bg-white border border-slate-200 p-6 shadow-xs">
-              <div className="text-sm font-bold text-black">Total Amount</div>
+              <div className="text-sm font-bold text-black">Total Investment</div>
               <div className="text-xl font-black text-emerald-600 mt-2">
                 {totalAmountGiven !== null
                   ? `₹${totalAmountGiven.toLocaleString("en-IN")}`
@@ -580,7 +580,7 @@ export default function AdminDashboardPage() {
 
             </div>
             <div className="rounded-2xl bg-white border border-slate-200 p-6 shadow-xs">
-              <div className="text-sm font-bold text-black">Total Documents</div>
+              <div className="text-sm font-bold text-black">Documents</div>
               <div className="text-xl font-black text-slate-900 mt-2">{docs.length}</div>
 
             </div>
@@ -595,7 +595,7 @@ export default function AdminDashboardPage() {
 
             </div>
             <div className="rounded-2xl bg-white border border-slate-200 p-6 shadow-xs">
-              <div className="text-sm font-bold text-black">Total Paid</div>
+              <div className="text-sm font-bold text-black">Total Received Amount</div>
               <div className="text-xl font-black text-emerald-600 mt-2">
                 {totalPaid !== null
                   ? `₹${totalPaid.toLocaleString("en-IN")}`

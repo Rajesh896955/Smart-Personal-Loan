@@ -1204,7 +1204,7 @@ function ClientDetailContent() {
                                     <div className="text-base font-extrabold text-amber-700 font-mono">{formatINR(client.totalInterest)}</div>
                                 </div>
                                 <div className="p-3.5 rounded-xl bg-slate-900 text-white border border-slate-800 space-y-1">
-                                    <div className="text-[10px] text-slate-300 uppercase tracking-wider font-sans font-bold">Total Amount Payable</div>
+                                    <div className="text-[10px] text-slate-300 uppercase tracking-wider font-sans font-bold">Total Investment Payable</div>
                                     <div className="text-base font-black text-white font-mono">{formatINR(client.totalAmountPayable)}</div>
                                 </div>
                                 <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">

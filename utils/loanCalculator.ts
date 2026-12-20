@@ -36,7 +36,7 @@ export interface LoanCalculationResult {
     monthlyEMI: number; // For EMI: monthly EMI (₹1,610.36); For Monthly Interest: monthly interest (₹600.00)
     monthlyInterest: number; // Monthly interest due
     totalInterest: number; // Total interest over duration
-    totalPayment: number; // Total amount paid
+    totalPayment: number; // Total Investment paid
     totalAmountPayable: number;
     remainingBalance: number;
     outstandingPrincipal: number;
@@ -223,9 +223,9 @@ export function calculateLoan({
         monthlyRateDecimal === 0
             ? principal / duration
             : (principal *
-                  monthlyRateDecimal *
-                  Math.pow(1 + monthlyRateDecimal, duration)) /
-              (Math.pow(1 + monthlyRateDecimal, duration) - 1);
+                monthlyRateDecimal *
+                Math.pow(1 + monthlyRateDecimal, duration)) /
+            (Math.pow(1 + monthlyRateDecimal, duration) - 1);
 
     let balance = principal;
 
