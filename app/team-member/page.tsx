@@ -62,6 +62,13 @@ export default function TeamMemberPage() {
     const [email, setEmail] = useState<string>("");
     const [password, setPassword] = useState<string>("");
     const [role, setRole] = useState<string>("viewer");
+    const AVAILABLE_PERMISSIONS = [
+        "View Live Site Traffic.",
+        "View and Add Product in Inventory.",
+        "View, Add, Edit and Delet Bundle Offers.",
+        "View Distributor Inquiries.",
+    ];
+    const [permissions, setPermissions] = useState<string[]>(AVAILABLE_PERMISSIONS);
     const [phone, setPhone] = useState<string>("");
     const [workLocation, setWorkLocation] = useState<string>("Pune");
     const [gender, setGender] = useState<string>("male");
@@ -244,7 +251,7 @@ export default function TeamMemberPage() {
                 name: name.trim(),
                 password: password.trim(),
                 passwordLastChangedAt: null,
-                permissions: [],
+                permissions: permissions,
                 phone: phone.trim(),
                 profileImage: "",
                 role: role, // "admin", "viewer", "accounts", "dispatch", etc.
@@ -266,6 +273,7 @@ export default function TeamMemberPage() {
             setPassword("");
             setPhone("");
             setRole("viewer");
+            setPermissions(AVAILABLE_PERMISSIONS);
             setWorkLocation("Pune");
             setIsModalOpen(false);
 
@@ -729,7 +737,7 @@ export default function TeamMemberPage() {
                                         onChange={(e) => setRole(e.target.value)}
                                         className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs text-slate-900 focus:border-slate-800 focus:outline-none font-semibold cursor-pointer"
                                     >
-                                        <option value="Admin">Admin</option>
+                                        <option value="admin">Admin</option>
                                         <option value="viewer">Viewer</option>
                                     </select>
                                 </div>
@@ -745,6 +753,38 @@ export default function TeamMemberPage() {
                                         placeholder="e.g. Pune"
                                         className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-slate-800 focus:outline-none"
                                     />
+                                </div>
+                            </div>
+
+                            {/* Permissions */}
+                            <div>
+                                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                                    Permissions
+                                </label>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+                                    {AVAILABLE_PERMISSIONS.map((perm) => {
+                                        const checked = permissions.includes(perm);
+                                        return (
+                                            <label
+                                                key={perm}
+                                                className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none"
+                                            >
+                                                <input
+                                                    type="checkbox"
+                                                    checked={checked}
+                                                    onChange={(e) => {
+                                                        if (e.target.checked) {
+                                                            setPermissions((prev) => [...prev, perm]);
+                                                        } else {
+                                                            setPermissions((prev) => prev.filter((p) => p !== perm));
+                                                        }
+                                                    }}
+                                                    className="h-3.5 w-3.5 rounded border-slate-300 text-[#0545F0] focus:ring-[#0545F0]"
+                                                />
+                                                <span>{perm}</span>
+                                            </label>
+                                        );
+                                    })}
                                 </div>
                             </div>
 
