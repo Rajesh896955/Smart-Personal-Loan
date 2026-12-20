@@ -80,11 +80,7 @@ export default function LoginPage() {
               <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
                 {user ? "Your Account" : "Login to your account"}
               </h1>
-              <p className="text-xs sm:text-sm text-slate-500 font-normal">
-                {user
-                  ? "You are currently signed in"
-                  : "Enter your email below to login to your account"}
-              </p>
+
             </div>
 
             {/* Error Message */}
@@ -103,25 +99,14 @@ export default function LoginPage() {
 
             {user ? (
               <div className="space-y-4 pt-2">
-                <div className="rounded-xl bg-slate-50 p-4 border border-slate-200 text-xs space-y-2">
-                  <div className="flex justify-between items-center">
-                    <span className="text-slate-500">Email:</span>
-                    <span className="font-semibold text-slate-900">{user.email}</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-slate-500">Role:</span>
-                    <span className="font-mono px-2 py-0.5 rounded bg-blue-50 text-[#0545F0] border border-blue-200 font-bold uppercase text-[10px]">
-                      {user.role}
-                    </span>
-                  </div>
-                </div>
+
 
                 {(user.role === "admin" || user.role === "view" || user.role === "viewer") && (
                   <Link
                     href="/admin"
                     className="w-full block text-center rounded-lg bg-[#111827] hover:bg-black py-2.5 text-sm font-semibold text-white transition-colors"
                   >
-                    Go to Dashboard ({user.role === "admin" ? "Admin Access" : "View Only"}) →
+                    Go to Dashboard →
                   </Link>
                 )}
 

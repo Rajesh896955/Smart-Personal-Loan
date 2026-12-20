@@ -39,7 +39,6 @@ interface MemberDetails {
     loginCount?: number;
     uid?: string;
     profileImage?: string;
-    permissions?: string[];
     joiningDate?: string;
     createdAt?: string;
     createdBy?: string;
@@ -77,7 +76,6 @@ function TeamMemberDetailContent() {
     const [editPhone, setEditPhone] = useState<string>("");
     const [editRole, setEditRole] = useState<string>("Custom");
     const [editWorkLocation, setEditWorkLocation] = useState<string>("");
-    const [editPermissions, setEditPermissions] = useState<string[]>([]);
 
     const isAdmin = user?.role === "admin";
     const isView = user?.role === "view" || user?.role === "viewer";
@@ -299,17 +297,7 @@ function TeamMemberDetailContent() {
         setEditEmail(member.email || "");
         setEditPhone(member.phone || "");
         setEditRole(member.role || "Custom");
-        setEditWorkLocation(member.workLocation || "Punjabi Bagh");
-        setEditPermissions(
-            member.permissions && member.permissions.length > 0
-                ? [...member.permissions]
-                : [
-                    "View Live Site Traffic.",
-                    "View and Add Product in Inventory.",
-                    "View, Add, Edit and Delet Bundle Offers.",
-                    "View Distributor Inquiries.",
-                ]
-        );
+        setEditWorkLocation(member.workLocation || " ");
         setIsEditing(true);
         setErrorMsg("");
     };
@@ -319,11 +307,6 @@ function TeamMemberDetailContent() {
         setErrorMsg("");
     };
 
-    const handleToggleEditPermission = (perm: string) => {
-        setEditPermissions((prev) =>
-            prev.includes(perm) ? prev.filter((p) => p !== perm) : [...prev, perm]
-        );
-    };
 
     const handleSaveEdit = async () => {
         if (!member) return;
@@ -347,7 +330,7 @@ function TeamMemberDetailContent() {
                 phone: editPhone.trim(),
                 role: editRole,
                 workLocation: editWorkLocation.trim(),
-                permissions: editPermissions,
+
                 updatedAt: Timestamp.now(),
                 updatedBy: user?.email || "admin",
             };
@@ -364,7 +347,7 @@ function TeamMemberDetailContent() {
                         phone: editPhone.trim(),
                         role: editRole,
                         workLocation: editWorkLocation.trim(),
-                        permissions: editPermissions,
+
                     }
                     : null
             );
@@ -426,19 +409,6 @@ function TeamMemberDetailContent() {
             </div>
         );
     }
-
-    const defaultPermissions = [
-        "View Live Site Traffic.",
-        "View and Add Product in Inventory.",
-        "View, Add, Edit and Delet Bundle Offers.",
-        "View Distributor Inquiries.",
-    ];
-
-    const displayPermissions =
-        member?.permissions && member.permissions.length > 0
-            ? member.permissions
-            : defaultPermissions;
-
     return (
         <div className="min-h-screen flex bg-[#F8F9FA] text-slate-900 font-sans">
             {/* Reusable Sidebar */}
