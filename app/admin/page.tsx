@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import {
   collection,
   getDocs,
+  query,
+  where,
   doc,
   setDoc,
   deleteDoc,
@@ -15,6 +17,7 @@ import {
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/context/AuthContext";
 import Sidebar from "@/app/components/sidebar";
+import { PaymentAmountSection } from "@/app/payment-amount/page";
 import {
   getCachedTeamMembers,
   setCachedTeamMembers,
@@ -54,6 +57,18 @@ export default function AdminDashboardPage() {
       ? cachedClientsList.reduce((sum, c) => sum + (Number(c.loanAmount) || 0), 0)
       : null
   );
+  const [totalPaid, setTotalPaid] = useState<number | null>(null);
+  const [paymentPaidDocs, setPaymentPaidDocs] = useState<
+    Array<{ paidAmount: number; paidDate: Date | null }>
+  >([]);
+  const [dateFilter, setDateFilter] = useState<string>("today");
+  const [customStartDate, setCustomStartDate] = useState<string>("");
+  const [customEndDate, setCustomEndDate] = useState<string>("");
+  const [now, setNow] = useState<Date | null>(null);
+
+  useEffect(() => {
+    setNow(new Date());
+  }, []);
   const [loadingDocs, setLoadingDocs] = useState<boolean>(cachedMembers.length === 0);
   const [errorMsg, setErrorMsg] = useState<string>("");
   const [successMsg, setSuccessMsg] = useState<string>("");
@@ -184,6 +199,33 @@ export default function AdminDashboardPage() {
           setTotalAmountGiven(sum);
         })
         .catch(() => { });
+
+      getDocs(collection(db, "payment_paid"))
+        .then((snap) => {
+          if (!isMounted) return;
+          let paidSum = 0;
+          const parsedDocs: Array<{ paidAmount: number; paidDate: Date | null }> = [];
+          snap.forEach((d) => {
+            const data = d.data();
+            const amt = Number(data.paidAmount) || 0;
+            paidSum += amt;
+
+            const rawDate = data.paidDate;
+            let parsedDate: Date | null = null;
+            if (rawDate && typeof rawDate.toDate === "function") {
+              parsedDate = rawDate.toDate();
+            } else if (rawDate instanceof Date) {
+              parsedDate = rawDate;
+            } else if (typeof rawDate === "string" || typeof rawDate === "number") {
+              const dt = new Date(rawDate);
+              if (!Number.isNaN(dt.getTime())) parsedDate = dt;
+            }
+            parsedDocs.push({ paidAmount: amt, paidDate: parsedDate });
+          });
+          setTotalPaid(paidSum);
+          setPaymentPaidDocs(parsedDocs);
+        })
+        .catch(() => { });
     }
     return () => {
       isMounted = false;
@@ -293,6 +335,114 @@ export default function AdminDashboardPage() {
     setShowPasswords((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
+  const { filteredPaid, filterLabel } = useMemo(() => {
+    const labelMap: Record<string, string> = {
+      today: "Today Paid",
+      yesterday: "Yesterday Paid",
+      tomorrow: "Tomorrow Paid",
+      this_week: "This Week Paid",
+      last_week: "Last Week Paid",
+      this_month: "This Month Paid",
+      last_month: "Last Month Paid",
+      this_year: "This Year Paid",
+      last_year: "Last Year Paid",
+      custom: "Custom Range Paid",
+    };
+    const label = labelMap[dateFilter] || "Today Paid";
+
+    if (!now || totalPaid === null) {
+      return { filteredPaid: null, filterLabel: label };
+    }
+
+    const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0, 0);
+    const endOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59, 999);
+
+    let start: Date | null = null;
+    let end: Date | null = null;
+
+    switch (dateFilter) {
+      case "today": {
+        start = startOfDay(now);
+        end = endOfDay(now);
+        break;
+      }
+      case "yesterday": {
+        const y = new Date(now);
+        y.setDate(y.getDate() - 1);
+        start = startOfDay(y);
+        end = endOfDay(y);
+        break;
+      }
+      case "tomorrow": {
+        const t = new Date(now);
+        t.setDate(t.getDate() + 1);
+        start = startOfDay(t);
+        end = endOfDay(t);
+        break;
+      }
+      case "this_week": {
+        const day = now.getDay();
+        const diffToMonday = day === 0 ? -6 : 1 - day;
+        const s = new Date(now);
+        s.setDate(now.getDate() + diffToMonday);
+        const e = new Date(s);
+        e.setDate(s.getDate() + 6);
+        start = startOfDay(s);
+        end = endOfDay(e);
+        break;
+      }
+      case "last_week": {
+        const day = now.getDay();
+        const diffToMonday = day === 0 ? -6 : 1 - day;
+        const s = new Date(now);
+        s.setDate(now.getDate() + diffToMonday - 7);
+        const e = new Date(s);
+        e.setDate(s.getDate() + 6);
+        start = startOfDay(s);
+        end = endOfDay(e);
+        break;
+      }
+      case "this_month": {
+        start = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0);
+        end = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
+        break;
+      }
+      case "last_month": {
+        start = new Date(now.getFullYear(), now.getMonth() - 1, 1, 0, 0, 0, 0);
+        end = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59, 999);
+        break;
+      }
+      case "this_year": {
+        start = new Date(now.getFullYear(), 0, 1, 0, 0, 0, 0);
+        end = new Date(now.getFullYear(), 11, 31, 23, 59, 59, 999);
+        break;
+      }
+      case "last_year": {
+        start = new Date(now.getFullYear() - 1, 0, 1, 0, 0, 0, 0);
+        end = new Date(now.getFullYear() - 1, 11, 31, 23, 59, 59, 999);
+        break;
+      }
+      case "custom": {
+        if (customStartDate) {
+          start = startOfDay(new Date(customStartDate));
+        }
+        if (customEndDate) {
+          end = endOfDay(new Date(customEndDate));
+        }
+        break;
+      }
+    }
+
+    const sum = paymentPaidDocs.reduce((acc, item) => {
+      if (!item.paidDate) return acc;
+      if (start && item.paidDate < start) return acc;
+      if (end && item.paidDate > end) return acc;
+      return acc + item.paidAmount;
+    }, 0);
+
+    return { filteredPaid: sum, filterLabel: label };
+  }, [dateFilter, customStartDate, customEndDate, paymentPaidDocs, totalPaid, now]);
+
   if (authLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-white text-slate-500">
@@ -337,29 +487,56 @@ export default function AdminDashboardPage() {
       {/* Main Body */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Header */}
-        <header className="h-16 sm:h-20 bg-white border-b border-slate-200 px-6 sm:px-10 flex items-center justify-between sticky top-0 z-30">
+        <header className="min-h-16 sm:min-h-20 py-3 bg-white border-b border-slate-200 px-6 sm:px-10 flex flex-wrap items-center justify-between gap-4 sticky top-0 z-30">
           <div>
             <h1 className="text-lg sm:text-xl font-extrabold text-slate-900 flex items-center gap-2.5">
               <span>Admin Dashboard</span>
-
             </h1>
-
           </div>
 
-          <div className="flex items-center gap-3">
-            <span
-              className={`px-3 py-1 rounded-full text-xs font-bold uppercase flex items-center gap-1.5 ${isAdmin
-                ? "bg-emerald-50 text-emerald-700 border border-emerald-300"
-                : "bg-amber-50 text-amber-800 border border-amber-300"
-                }`}
+          <div className="flex flex-wrap items-center gap-2.5">
+            <select
+              aria-label="Select Date Filter"
+              value={dateFilter}
+              onChange={(e) => setDateFilter(e.target.value)}
+              className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-800 shadow-xs focus:border-[#0545F0] focus:outline-none"
             >
-              {isAdmin ? " Admin Access" : " View Only"}
-            </span>
+              <option value="today">Today</option>
+              <option value="yesterday">Yesterday</option>
+              <option value="tomorrow">Tomorrow</option>
+              <option value="this_week">This Week</option>
+              <option value="last_week">Last Week</option>
+              <option value="this_month">This Month</option>
+              <option value="last_month">Last Month</option>
+              <option value="this_year">This Year</option>
+              <option value="last_year">Last Year</option>
+              <option value="custom">Custom Range</option>
+            </select>
+
+            {dateFilter === "custom" && (
+              <div className="flex items-center gap-2">
+                <input
+                  type="date"
+                  aria-label="Start Date"
+                  value={customStartDate}
+                  onChange={(e) => setCustomStartDate(e.target.value)}
+                  className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-medium text-slate-800 shadow-xs focus:border-[#0545F0] focus:outline-none"
+                />
+                <span className="text-xs font-semibold text-slate-500">to</span>
+                <input
+                  type="date"
+                  aria-label="End Date"
+                  value={customEndDate}
+                  onChange={(e) => setCustomEndDate(e.target.value)}
+                  className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-medium text-slate-800 shadow-xs focus:border-[#0545F0] focus:outline-none"
+                />
+              </div>
+            )}
           </div>
         </header>
 
         {/* Main Content */}
-        <main className="p-6 sm:p-10 space-y-8 flex-1 max-w-7xl w-full">
+        <main className="px-6 sm:px-10 pt-3 sm:pt-4 pb-6 sm:pb-10 space-y-8 flex-1 max-w-7xl w-full">
           {/* Alerts */}
           {errorMsg && (
             <div className="rounded-xl bg-amber-50 p-4 border border-amber-300 text-xs text-amber-900 space-y-2">
@@ -385,7 +562,7 @@ export default function AdminDashboardPage() {
           )}
 
           {/* Stats Row */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div className="rounded-2xl bg-white border border-slate-200 p-6 shadow-xs">
               <div className="text-sm font-bold text-black">Total Clients</div>
               <div className="text-xl font-black text-[#0545F0] mt-2">
@@ -417,7 +594,30 @@ export default function AdminDashboardPage() {
               <div className="text-xl font-black text-black mt-2">{viewCount}</div>
 
             </div>
+            <div className="rounded-2xl bg-white border border-slate-200 p-6 shadow-xs">
+              <div className="text-sm font-bold text-black">Total Paid</div>
+              <div className="text-xl font-black text-emerald-600 mt-2">
+                {totalPaid !== null
+                  ? `₹${totalPaid.toLocaleString("en-IN")}`
+                  : "—"}
+              </div>
+            </div>
+            <div className="rounded-2xl bg-white border border-slate-200 p-6 shadow-xs">
+              <div className="text-sm font-bold text-black">{filterLabel}</div>
+              <div className="text-xl font-black text-[#0545F0] mt-2">
+                {filteredPaid !== null
+                  ? `₹${filteredPaid.toLocaleString("en-IN")}`
+                  : "—"}
+              </div>
+            </div>
           </div>
+
+          {/* Paid Payments Section */}
+          <PaymentAmountSection
+            externalDateFilter={dateFilter}
+            customStartDate={customStartDate}
+            customEndDate={customEndDate}
+          />
 
           {/* Delete Confirmation Popup Modal */}
           {docToDelete && (

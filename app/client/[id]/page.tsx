@@ -12,6 +12,7 @@ import {
     getDocs,
     deleteDoc,
     setDoc,
+    Timestamp,
     type FirestoreError,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
@@ -332,7 +333,9 @@ function ClientDetailContent() {
                             notes: (pData.notes as string) || "",
                             status: (pData.status as string) || "pending",
                             paidAmount: Number(pData.paidAmount) || 0,
-                            paidDate: (pData.paidDate as string) || "",
+                            paidDate: pData.paidDate instanceof Timestamp
+                                ? pData.paidDate.toDate().toISOString().split("T")[0]
+                                : (pData.paidDate as string) || "",
                             paymentMode: (pData.paymentMode as string) || "",
                             paymentRemarks: (pData.paymentRemarks as string) || "",
                             reversalReason: (pData.reversalReason as string) || "",
@@ -716,6 +719,7 @@ function ClientDetailContent() {
         try {
             const payData = {
                 clientId: client.clientId,
+                customerName: client.personalInfo?.fullName || "",
                 installmentNumber: payModalPayment.installmentNumber,
                 dueDate: payModalPayment.dueDate,
                 principalAmount: payModalPayment.principalAmount,
@@ -723,15 +727,15 @@ function ClientDetailContent() {
                 installmentAmount: payModalPayment.installmentAmount,
                 remainingBalance: payModalPayment.remainingBalance,
                 status: "paid",
-                paidDate: payDate,
+                paidDate: Timestamp.fromDate(new Date(payDate)),
                 paidAmount: Number(payAmount),
                 paymentMode: payMode,
                 paymentRemarks: payRemarks.trim(),
-                paidAt: new Date().toISOString(),
                 paidBy: user?.email || "admin",
             };
 
             await setDoc(doc(db, "loan_payments", payModalPayment.id), payData, { merge: true });
+            await setDoc(doc(db, "payment_paid", payModalPayment.id), payData, { merge: true });
 
             setPayments((prev) =>
                 prev.map((item) =>
@@ -1150,29 +1154,7 @@ function ClientDetailContent() {
                                 <span className="px-3 py-1 rounded-full text-xs font-mono font-bold bg-slate-50 text-slate-700 border border-slate-200">
                                     {client.interestRate}% {client.interestPeriod || "Monthly"} · {client.loanDuration} Months
                                 </span>
-                                {isAdmin && (
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            setEditLoanAmount(String(client.loanAmount || 0));
-                                            setEditInterestRate(String(client.interestRate || 0));
-                                            setEditInterestPeriod(client.interestPeriod === "yearly" ? "yearly" : "monthly");
-                                            setEditLoanDuration(String(client.loanDuration || 1));
-                                            const repType = client.repaymentType === "monthly_interest" ? "monthly_interest" : "emi";
-                                            setEditRepaymentType(repType);
-                                            setEditCalculationMethod(
-                                                (client.calculationMethod as CalculationMethod) ||
-                                                (repType === "monthly_interest" ? "fixed_monthly" : "reducing_balance")
-                                            );
-                                            setEditLoanNotes(client.notes || "");
-                                            setErrorMsg("");
-                                            setIsEditLoanOpen(true);
-                                        }}
-                                        className="px-3 py-1 rounded-full text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white transition-colors cursor-pointer"
-                                    >
-                                        Edit Loan
-                                    </button>
-                                )}
+
                             </div>
                         </div>
 
@@ -1643,12 +1625,7 @@ function ClientDetailContent() {
                         {/* Form */}
                         <form onSubmit={handleConfirmRevert} className="p-5 space-y-4">
                             {/* Alert Box */}
-                            <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200/80 text-xs text-amber-900 space-y-1">
-                                <div className="font-bold">Kripya Reversal ka Reason Batayein:</div>
-                                <p className="text-[11px] text-amber-800 leading-relaxed">
-                                    Aap is installment payment ko wapas <strong>Pending</strong> mark kar rahe hain. Audit trail aur record keeping ke liye reason batana zaroori hai.
-                                </p>
-                            </div>
+
 
                             {/* Quick Reason Chips */}
                             <div>
@@ -1657,7 +1634,7 @@ function ClientDetailContent() {
                                 </label>
                                 <div className="flex items-center gap-1.5 flex-wrap">
                                     {[
-                                        "Wrong Entry / Galti se hua",
+                                        "Wrong Entry",
                                         "Payment Bounced / Cancelled",
                                         "Customer Refund Request",
                                         "Duplicate Entry",

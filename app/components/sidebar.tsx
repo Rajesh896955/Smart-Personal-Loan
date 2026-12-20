@@ -98,7 +98,15 @@ export default function Sidebar() {
             {/* User Info & Footer */}
             <div className="p-4 pb-8 border-t border-slate-100 space-y-3 bg-white">
                 {user && (
-                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-2">
+                        <span
+                            className={`inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase items-center gap-1.5 ${isAdmin
+                                ? "bg-emerald-50 text-emerald-700 border border-emerald-300"
+                                : "bg-amber-50 text-amber-800 border border-amber-300"
+                                }`}
+                        >
+                            {isAdmin ? "Admin Access" : "View Only"}
+                        </span>
                         <div className="font-semibold text-slate-900 truncate" title={user.email}>
                             {user.email}
                         </div>
