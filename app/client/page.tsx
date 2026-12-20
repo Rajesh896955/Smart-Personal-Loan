@@ -794,6 +794,18 @@ function ClientManagementContent() {
 
                         {/* Modal Form Scrollable Body */}
                         <form onSubmit={handleAddClient} className="px-6 sm:px-8 pt-1 sm:pt-1.5 pb-6 sm:pb-8 space-y-4 overflow-y-auto flex-1">
+                            {errorMsg && (
+                                <div className="rounded-xl bg-red-50 border border-red-200 px-3.5 py-2.5 text-xs font-medium text-red-700 flex items-center justify-between gap-2">
+                                    <span>{errorMsg}</span>
+                                    <button
+                                        type="button"
+                                        onClick={() => setErrorMsg("")}
+                                        className="text-red-500 hover:text-red-700 font-bold cursor-pointer"
+                                    >
+                                        ✕
+                                    </button>
+                                </div>
+                            )}
                             {/* Step Indicator */}
                             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pb-2 border-b border-slate-100">
                                 {[
