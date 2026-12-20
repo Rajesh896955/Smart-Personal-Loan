@@ -18,6 +18,7 @@ import Sidebar from "@/app/components/sidebar";
 import {
   getCachedTeamMembers,
   setCachedTeamMembers,
+  getCachedClients,
   type CachedTeamMember,
 } from "@/lib/dataCache";
 
@@ -43,7 +44,16 @@ export default function AdminDashboardPage() {
 
   // Instant data from memory cache
   const cachedMembers = useMemo(() => getCachedTeamMembers() || [], []);
+  const cachedClientsList = useMemo(() => getCachedClients(), []);
   const [docs, setDocs] = useState<TestingDoc[]>(cachedMembers as unknown as TestingDoc[]);
+  const [totalClients, setTotalClients] = useState<number | null>(
+    cachedClientsList ? cachedClientsList.length : null
+  );
+  const [totalAmountGiven, setTotalAmountGiven] = useState<number | null>(
+    cachedClientsList
+      ? cachedClientsList.reduce((sum, c) => sum + (Number(c.loanAmount) || 0), 0)
+      : null
+  );
   const [loadingDocs, setLoadingDocs] = useState<boolean>(cachedMembers.length === 0);
   const [errorMsg, setErrorMsg] = useState<string>("");
   const [successMsg, setSuccessMsg] = useState<string>("");
@@ -161,6 +171,19 @@ export default function AdminDashboardPage() {
           }
           setLoadingDocs(false);
         });
+
+      getDocs(collection(db, "clients"))
+        .then((snap) => {
+          if (!isMounted) return;
+          setTotalClients(snap.size);
+          let sum = 0;
+          snap.forEach((d) => {
+            const data = d.data();
+            sum += Number(data.loanAmount) || 0;
+          });
+          setTotalAmountGiven(sum);
+        })
+        .catch(() => { });
     }
     return () => {
       isMounted = false;
@@ -362,19 +385,35 @@ export default function AdminDashboardPage() {
           )}
 
           {/* Stats Row */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5">
             <div className="rounded-2xl bg-white border border-slate-200 p-6 shadow-xs">
-              <div className="text-sm font-bold text-black font-bold">Total Documents</div>
+              <div className="text-sm font-bold text-black">Total Clients</div>
+              <div className="text-xl font-black text-[#0545F0] mt-2">
+                {totalClients !== null ? totalClients : "—"}
+              </div>
+
+            </div>
+            <div className="rounded-2xl bg-white border border-slate-200 p-6 shadow-xs">
+              <div className="text-sm font-bold text-black">Total Amount</div>
+              <div className="text-xl font-black text-emerald-600 mt-2">
+                {totalAmountGiven !== null
+                  ? `₹${totalAmountGiven.toLocaleString("en-IN")}`
+                  : "—"}
+              </div>
+
+            </div>
+            <div className="rounded-2xl bg-white border border-slate-200 p-6 shadow-xs">
+              <div className="text-sm font-bold text-black">Total Documents</div>
               <div className="text-xl font-black text-slate-900 mt-2">{docs.length}</div>
 
             </div>
             <div className="rounded-2xl bg-white border border-slate-200 p-6 shadow-xs">
-              <div className="text-sm font-bold text-black font-bold">Admins</div>
+              <div className="text-sm font-bold text-black">Admins</div>
               <div className="text-xl font-black text-black mt-2">{adminCount}</div>
 
             </div>
             <div className="rounded-2xl bg-white border border-slate-200 p-6 shadow-xs">
-              <div className="text-sm font-bold text-black font-bold">Viewers</div>
+              <div className="text-sm font-bold text-black">Viewers</div>
               <div className="text-xl font-black text-black mt-2">{viewCount}</div>
 
             </div>
