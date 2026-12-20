@@ -552,7 +552,7 @@ function ClientManagementContent() {
 
             {/* Main Content Area */}
             <div className="flex-1 flex flex-col min-w-0">
-                <main className="p-6 sm:p-10 space-y-6 flex-1 w-full max-w-[1600px] mx-auto">
+                <main className="px-6 sm:px-10 pt-3 sm:pt-4 pb-6 sm:pb-10 space-y-6 flex-1 w-full max-w-[1600px] mx-auto">
                     {/* Top Breadcrumb */}
                     <div className="flex items-center gap-2 text-sm font-medium text-slate-600">
                         <svg className="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">

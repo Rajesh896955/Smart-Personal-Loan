@@ -371,7 +371,7 @@ export default function TeamMemberPage() {
             {/* Main Content Area */}
             <div className="flex-1 flex flex-col min-w-0">
                 {/* Page Content */}
-                <main className="p-4 sm:p-6 lg:p-8 space-y-6 flex-1 w-full max-w-[1600px] mx-auto">
+                <main className="px-4 sm:px-6 lg:px-8 pt-3 sm:pt-4 pb-4 sm:pb-6 lg:pb-8 space-y-6 flex-1 w-full max-w-[1600px] mx-auto">
                     {/* Top Breadcrumb */}
                     <div className="flex items-center gap-2 text-sm font-medium text-slate-600">
                         <svg className="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
