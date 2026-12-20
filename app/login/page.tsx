@@ -240,11 +240,11 @@ export default function LoginPage() {
           </div>
         </div>
 
-        {/* ── RIGHT COLUMN: /images/login.avif ILLUSTRATION ── */}
+        {/* ── RIGHT COLUMN: /images/ ILLUSTRATION ── */}
         <div className="hidden lg:flex items-center justify-center p-8 xl:p-12 h-full bg-[#FAFBFD]">
           <div className="relative w-full max-w-[580px] flex items-center justify-center">
             <Image
-              src="/images/login.avif"
+              src="/images/logo.avif"
               alt="Login to your account"
               width={650}
               height={450}

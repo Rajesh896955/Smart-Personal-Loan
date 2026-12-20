@@ -131,11 +131,38 @@ function ClientDetailContent() {
     const [successMsg, setSuccessMsg] = useState<string>("");
     const [isDeleting, setIsDeleting] = useState<boolean>(false);
     const [showDeleteModal, setShowDeleteModal] = useState<boolean>(false);
+    const [showEditModal, setShowEditModal] = useState<boolean>(false);
+    const [isSavingEdit, setIsSavingEdit] = useState<boolean>(false);
+    const [editForm, setEditForm] = useState({
+        fullName: "",
+        mobileNumber: "",
+        email: "",
+        dateOfBirth: "",
+        gender: "",
+        occupation: "",
+        street: "",
+        city: "",
+        state: "",
+        pinCode: "",
+        country: "India",
+        loanAmount: "",
+        interestRate: "",
+        interestPeriod: "monthly" as "monthly" | "yearly",
+        loanDuration: "",
+        repaymentType: "emi" as "emi" | "monthly_interest",
+        calculationMethod: "reducing_balance" as CalculationMethod,
+        startDate: "",
+        paymentDueDate: "",
+        status: "active",
+        notes: "",
+    });
     const [isTogglingStatus, setIsTogglingStatus] = useState<boolean>(false);
     const isActiveStatus = (client?.status || "active").toLowerCase() === "active";
 
     // Filter payments: 'pending' (default - paid ones are hidden/un-visual), 'paid', 'all'
     const [paymentFilter, setPaymentFilter] = useState<"pending" | "paid" | "all">("pending");
+    const [paymentPage, setPaymentPage] = useState<number>(1);
+    const ITEMS_PER_PAGE = 12;
     const pendingCount = useMemo(() => payments.filter((p) => p.status !== "paid").length, [payments]);
     const paidCount = useMemo(() => payments.filter((p) => p.status === "paid").length, [payments]);
     const displayedPayments = useMemo(() => {
@@ -147,6 +174,16 @@ function ClientDetailContent() {
         }
         return payments;
     }, [payments, paymentFilter]);
+
+    const totalPaymentPages = Math.max(1, Math.ceil(displayedPayments.length / ITEMS_PER_PAGE));
+    const paginatedPayments = useMemo(() => {
+        const start = (paymentPage - 1) * ITEMS_PER_PAGE;
+        return displayedPayments.slice(start, start + ITEMS_PER_PAGE);
+    }, [displayedPayments, paymentPage]);
+
+    useEffect(() => {
+        setPaymentPage(1);
+    }, [paymentFilter, displayedPayments.length]);
 
     // Payment Modal State
     const [payModalPayment, setPayModalPayment] = useState<InstallmentItem | null>(null);
@@ -160,6 +197,26 @@ function ClientDetailContent() {
     const [revertModalPayment, setRevertModalPayment] = useState<InstallmentItem | null>(null);
     const [reversalReason, setReversalReason] = useState<string>("");
     const [isSubmittingRevert, setIsSubmittingRevert] = useState<boolean>(false);
+
+    // Edit Loan Breakdown Modal State
+    const [isEditLoanOpen, setIsEditLoanOpen] = useState<boolean>(false);
+    const [editLoanAmount, setEditLoanAmount] = useState<string>("");
+    const [editInterestRate, setEditInterestRate] = useState<string>("");
+    const [editInterestPeriod, setEditInterestPeriod] = useState<"monthly" | "yearly">("monthly");
+    const [editLoanDuration, setEditLoanDuration] = useState<string>("");
+    const [editRepaymentType, setEditRepaymentType] = useState<"emi" | "monthly_interest">("emi");
+    const [editCalculationMethod, setEditCalculationMethod] = useState<CalculationMethod>("reducing_balance");
+    const [editLoanNotes, setEditLoanNotes] = useState<string>("");
+    const [isSavingLoanEdit, setIsSavingLoanEdit] = useState<boolean>(false);
+
+    // Edit Installment Modal State
+    const [editPayment, setEditPayment] = useState<InstallmentItem | null>(null);
+    const [editPayDueDate, setEditPayDueDate] = useState<string>("");
+    const [editPayPrincipal, setEditPayPrincipal] = useState<string>("");
+    const [editPayInterest, setEditPayInterest] = useState<string>("");
+    const [editPayAmount, setEditPayAmount] = useState<string>("");
+    const [editPayBalance, setEditPayBalance] = useState<string>("");
+    const [isSavingPaymentEdit, setIsSavingPaymentEdit] = useState<boolean>(false);
 
     const isAdmin = user?.role === "admin";
     const isViewer = user?.role === "view" || user?.role === "viewer";
@@ -310,6 +367,48 @@ function ClientDetailContent() {
                             });
                         });
                     }
+                } else if (pList.length > 0 && principal > 0 && duration > 0) {
+                    const calc = calculateLoan({
+                        amount: principal,
+                        interestRate: rate,
+                        interestPeriod: (data.interestPeriod as "monthly" | "yearly") || "monthly",
+                        repaymentType: (data.repaymentType as "emi" | "monthly_interest") || "emi",
+                        calculationMethod: (data.calculationMethod as CalculationMethod) || undefined,
+                        months: duration,
+                        startDate: (data.startDate as string) || undefined,
+                        paymentDueDate: (data.paymentDueDate as string) || undefined,
+                    });
+                    const byMonth = new Map(pList.map((p) => [p.installmentNumber, p]));
+                    const reconciled: InstallmentItem[] = [];
+                    if (calc && calc.schedule) {
+                        calc.schedule.forEach((s) => {
+                            const existing = byMonth.get(s.month);
+                            if (existing) {
+                                reconciled.push(existing);
+                            } else {
+                                reconciled.push({
+                                    id: `calc-${s.month}`,
+                                    installmentNumber: s.month,
+                                    dueDate: s.dueDate || "—",
+                                    principalAmount: s.principal,
+                                    interestAmount: s.interest,
+                                    installmentAmount: s.emi,
+                                    remainingBalance: s.remainingBalance,
+                                    paymentType: s.type,
+                                    notes: s.notes,
+                                    status: "pending",
+                                });
+                            }
+                        });
+                    }
+                    // Preserve any paid installments beyond duration
+                    pList.forEach((p) => {
+                        if (p.installmentNumber > duration && p.status === "paid") {
+                            reconciled.push(p);
+                        }
+                    });
+                    pList.length = 0;
+                    pList.push(...reconciled);
                 }
 
                 pList.sort((a, b) => a.installmentNumber - b.installmentNumber);
@@ -412,6 +511,195 @@ function ClientDetailContent() {
         }
     };
 
+    const openEditModal = () => {
+        if (!client) return;
+        setEditForm({
+            fullName: client.personalInfo?.fullName || "",
+            mobileNumber: client.personalInfo?.mobileNumber || "",
+            email: client.personalInfo?.email || "",
+            dateOfBirth: client.personalInfo?.dateOfBirth || "",
+            gender: client.personalInfo?.gender || "",
+            occupation: client.personalInfo?.occupation || "",
+            street: client.address?.street || "",
+            city: client.address?.city || "",
+            state: client.address?.state || "",
+            pinCode: client.address?.pinCode || "",
+            country: client.address?.country || "India",
+            loanAmount: String(client.loanAmount || ""),
+            interestRate: String(client.interestRate ?? ""),
+            interestPeriod: client.interestPeriod || "monthly",
+            loanDuration: String(client.loanDuration || ""),
+            repaymentType: client.repaymentType || "emi",
+            calculationMethod: (client.calculationMethod as CalculationMethod) || "reducing_balance",
+            startDate: client.startDate || "",
+            paymentDueDate: client.paymentDueDate || "",
+            status: client.status || "active",
+            notes: client.notes || "",
+        });
+        setShowEditModal(true);
+    };
+
+    const syncInstallmentsAfterLoanEdit = async (
+        calc: NonNullable<ReturnType<typeof calculateLoan>>
+    ) => {
+        if (!calc.schedule) return;
+        const existingByMonth = new Map(payments.map((p) => [p.installmentNumber, p]));
+        const nextPayments: InstallmentItem[] = [];
+
+        for (const s of calc.schedule) {
+            const existing = existingByMonth.get(s.month);
+            if (existing && existing.status === "paid") {
+                nextPayments.push(existing);
+                continue;
+            }
+            const updatedFields = {
+                dueDate: s.dueDate || "—",
+                principalAmount: s.principal,
+                interestAmount: s.interest,
+                installmentAmount: s.emi,
+                remainingBalance: s.remainingBalance,
+                paymentType: s.type,
+                notes: s.notes,
+            };
+            if (existing && !existing.id.startsWith("calc-")) {
+                await setDoc(doc(db, "loan_payments", existing.id), updatedFields, { merge: true });
+                nextPayments.push({ ...existing, ...updatedFields });
+            } else {
+                nextPayments.push({
+                    id: `calc-${s.month}`,
+                    installmentNumber: s.month,
+                    ...updatedFields,
+                    status: existing?.status || "pending",
+                });
+            }
+        }
+
+        for (const existing of payments) {
+            if (
+                existing.installmentNumber > calc.schedule.length &&
+                existing.status !== "paid" &&
+                !existing.id.startsWith("calc-")
+            ) {
+                await deleteDoc(doc(db, "loan_payments", existing.id));
+            }
+        }
+
+        nextPayments.sort((a, b) => a.installmentNumber - b.installmentNumber);
+        setPayments(nextPayments);
+    };
+
+    const handleSaveEdit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!isAdmin || !client || isSavingEdit) return;
+        if (!editForm.fullName.trim() || !editForm.mobileNumber.trim()) {
+            setErrorMsg("Full name and mobile number are required.");
+            return;
+        }
+        const amount = Number(editForm.loanAmount);
+        const rate = Number(editForm.interestRate);
+        const duration = Number(editForm.loanDuration);
+        if (!amount || amount <= 0 || isNaN(rate) || rate < 0 || !duration || duration <= 0) {
+            setErrorMsg("Please enter valid loan amount, interest rate, and duration.");
+            return;
+        }
+        const calc = calculateLoan({
+            amount,
+            interestRate: rate,
+            interestPeriod: editForm.interestPeriod,
+            months: duration,
+            calculationMethod: editForm.calculationMethod,
+            repaymentType: editForm.repaymentType,
+            startDate: editForm.startDate || undefined,
+            paymentDueDate: editForm.paymentDueDate || undefined,
+        });
+        if (!calc) {
+            setErrorMsg("Invalid loan calculation parameters.");
+            return;
+        }
+
+        setIsSavingEdit(true);
+        setErrorMsg("");
+        try {
+            const updatedPersonalInfo = {
+                ...client.personalInfo,
+                fullName: editForm.fullName.trim(),
+                mobileNumber: editForm.mobileNumber.trim(),
+                email: editForm.email.trim(),
+                dateOfBirth: editForm.dateOfBirth,
+                gender: editForm.gender,
+                occupation: editForm.occupation.trim(),
+            };
+            const updatedAddress = {
+                ...client.address,
+                street: editForm.street.trim(),
+                city: editForm.city.trim(),
+                state: editForm.state.trim(),
+                pinCode: editForm.pinCode.trim(),
+                country: editForm.country.trim() || "India",
+            };
+            const updatedNotes = editForm.notes.trim();
+            const updatedLoanFields = {
+                loanAmount: amount,
+                interestRate: rate,
+                interestPeriod: editForm.interestPeriod,
+                loanDuration: duration,
+                repaymentType: editForm.repaymentType,
+                calculationMethod: editForm.calculationMethod,
+                startDate: editForm.startDate,
+                paymentDueDate: editForm.paymentDueDate,
+                status: editForm.status,
+                monthlyEMI: calc.monthlyEMI,
+                monthlyInterest: calc.monthlyInterest,
+                totalInterest: calc.totalInterest,
+                totalAmountPayable: calc.totalAmountPayable,
+            };
+
+            await setDoc(
+                doc(db, "clients", client.id),
+                {
+                    personalInfo: updatedPersonalInfo,
+                    address: updatedAddress,
+                    ...updatedLoanFields,
+                    notes: updatedNotes,
+                    updatedAt: new Date().toISOString(),
+                },
+                { merge: true }
+            );
+
+            if (cachedClient) {
+                updateCachedClient({
+                    ...cachedClient,
+                    personalInfo: updatedPersonalInfo,
+                    address: updatedAddress,
+                    ...updatedLoanFields,
+                    notes: updatedNotes,
+                });
+            }
+
+            setClient((prev) =>
+                prev
+                    ? {
+                        ...prev,
+                        personalInfo: updatedPersonalInfo,
+                        address: updatedAddress,
+                        ...updatedLoanFields,
+                        notes: updatedNotes,
+                    }
+                    : null
+            );
+            await syncInstallmentsAfterLoanEdit(calc);
+            setShowEditModal(false);
+            setSuccessMsg("Client details updated successfully.");
+            setTimeout(() => setSuccessMsg(""), 4000);
+        } catch (err: unknown) {
+            const error = err as FirestoreError;
+            console.error("Failed to update client:", error);
+            setErrorMsg(error?.message || "Failed to update client details.");
+        } finally {
+            setIsSavingEdit(false);
+        }
+    };
+
     const openPayModal = (p: InstallmentItem) => {
         if (!isAdmin) return;
         setPayModalPayment(p);
@@ -467,6 +755,111 @@ function ClientDetailContent() {
             setErrorMsg("Failed to record payment. Please try again.");
         } finally {
             setIsSubmittingPay(false);
+        }
+    };
+
+    const handleSaveLoanEdit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!client || isSavingLoanEdit) return;
+        const amount = Number(editLoanAmount);
+        const rate = Number(editInterestRate);
+        const duration = Number(editLoanDuration);
+        if (!amount || amount <= 0 || rate < 0 || !duration || duration <= 0) {
+            setErrorMsg("Please enter valid loan amount, interest rate, and duration.");
+            return;
+        }
+        setIsSavingLoanEdit(true);
+        try {
+            const calc = calculateLoan({
+                amount,
+                interestRate: rate,
+                interestPeriod: editInterestPeriod,
+                months: duration,
+                calculationMethod: editCalculationMethod,
+                repaymentType: editRepaymentType,
+                startDate: client.startDate || undefined,
+                paymentDueDate: client.paymentDueDate || undefined,
+            });
+            if (!calc) {
+                setErrorMsg("Invalid loan calculation parameters.");
+                return;
+            }
+
+            const updatedFields = {
+                loanAmount: amount,
+                interestRate: rate,
+                interestPeriod: editInterestPeriod,
+                loanDuration: duration,
+                repaymentType: editRepaymentType,
+                calculationMethod: editCalculationMethod,
+                notes: editLoanNotes.trim(),
+                monthlyEMI: calc.monthlyEMI,
+                monthlyInterest: calc.monthlyInterest,
+                totalInterest: calc.totalInterest,
+                totalAmountPayable: calc.totalAmountPayable,
+                updatedAt: new Date().toISOString(),
+            };
+
+            await setDoc(doc(db, "clients", client.id), updatedFields, { merge: true });
+
+            if (cachedClient) {
+                updateCachedClient({
+                    ...cachedClient,
+                    loanAmount: amount,
+                    interestRate: rate,
+                    interestPeriod: editInterestPeriod,
+                    loanDuration: duration,
+                    repaymentType: editRepaymentType,
+                    calculationMethod: editCalculationMethod,
+                    monthlyEMI: calc.monthlyEMI,
+                    monthlyInterest: calc.monthlyInterest,
+                    totalInterest: calc.totalInterest,
+                    totalAmountPayable: calc.totalAmountPayable,
+                });
+            }
+
+            await syncInstallmentsAfterLoanEdit(calc);
+            setClient((prev) => (prev ? { ...prev, ...updatedFields } : null));
+            setIsEditLoanOpen(false);
+            setSuccessMsg("Loan breakdown updated successfully.");
+            setTimeout(() => setSuccessMsg(""), 4000);
+        } catch (err) {
+            console.error("Failed to update loan:", err);
+            setErrorMsg("Failed to update loan breakdown. Please try again.");
+        } finally {
+            setIsSavingLoanEdit(false);
+        }
+    };
+
+    const handleSavePaymentEdit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!editPayment || isSavingPaymentEdit) return;
+        setIsSavingPaymentEdit(true);
+        try {
+            const updatedInstallment = {
+                dueDate: editPayDueDate.trim(),
+                principalAmount: Number(editPayPrincipal) || 0,
+                interestAmount: Number(editPayInterest) || 0,
+                installmentAmount: Number(editPayAmount) || 0,
+                remainingBalance: Number(editPayBalance) || 0,
+                updatedAt: new Date().toISOString(),
+            };
+
+            await setDoc(doc(db, "loan_payments", editPayment.id), updatedInstallment, { merge: true });
+
+            setPayments((prev) =>
+                prev.map((item) =>
+                    item.id === editPayment.id ? { ...item, ...updatedInstallment } : item
+                )
+            );
+            setEditPayment(null);
+            setSuccessMsg(`Installment #${editPayment.installmentNumber} updated successfully.`);
+            setTimeout(() => setSuccessMsg(""), 4000);
+        } catch (err) {
+            console.error("Failed to update installment:", err);
+            setErrorMsg("Failed to update installment. Please try again.");
+        } finally {
+            setIsSavingPaymentEdit(false);
         }
     };
 
@@ -591,7 +984,7 @@ function ClientDetailContent() {
                     <div className="flex items-center justify-between">
                         <Link
                             href="/client"
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold shadow-2xs transition-colors"
+                            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-black hover:bg-slate-800 text-white text-xs font-semibold shadow-2xs transition-colors"
                         >
                             ← Back to Clients
                         </Link>
@@ -641,15 +1034,6 @@ function ClientDetailContent() {
                                 </span>
                             </div>
 
-                            {isAdmin && (
-                                <button
-                                    type="button"
-                                    onClick={() => setShowDeleteModal(true)}
-                                    className="px-4 py-2 rounded-xl bg-red-50 text-red-600 hover:bg-red-100 font-bold text-xs transition-colors cursor-pointer"
-                                >
-                                    Delete
-                                </button>
-                            )}
                         </div>
                     </div>
 
@@ -766,6 +1150,29 @@ function ClientDetailContent() {
                                 <span className="px-3 py-1 rounded-full text-xs font-mono font-bold bg-slate-50 text-slate-700 border border-slate-200">
                                     {client.interestRate}% {client.interestPeriod || "Monthly"} · {client.loanDuration} Months
                                 </span>
+                                {isAdmin && (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setEditLoanAmount(String(client.loanAmount || 0));
+                                            setEditInterestRate(String(client.interestRate || 0));
+                                            setEditInterestPeriod(client.interestPeriod === "yearly" ? "yearly" : "monthly");
+                                            setEditLoanDuration(String(client.loanDuration || 1));
+                                            const repType = client.repaymentType === "monthly_interest" ? "monthly_interest" : "emi";
+                                            setEditRepaymentType(repType);
+                                            setEditCalculationMethod(
+                                                (client.calculationMethod as CalculationMethod) ||
+                                                (repType === "monthly_interest" ? "fixed_monthly" : "reducing_balance")
+                                            );
+                                            setEditLoanNotes(client.notes || "");
+                                            setErrorMsg("");
+                                            setIsEditLoanOpen(true);
+                                        }}
+                                        className="px-3 py-1 rounded-full text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white transition-colors cursor-pointer"
+                                    >
+                                        Edit Loan
+                                    </button>
+                                )}
                             </div>
                         </div>
 
@@ -916,7 +1323,7 @@ function ClientDetailContent() {
                                                 </td>
                                             </tr>
                                         ) : (
-                                            displayedPayments.map((p) => {
+                                            paginatedPayments.map((p) => {
                                                 const isPaid = p.status === "paid";
                                                 return (
                                                     <tr
@@ -927,7 +1334,7 @@ function ClientDetailContent() {
                                                             }`}
                                                     >
                                                         <td className="py-3 px-4 font-bold text-slate-900 font-mono">
-                                                            M{p.installmentNumber}
+                                                            {p.installmentNumber}
                                                         </td>
                                                         <td className="py-3 px-4 font-mono text-slate-600">{p.dueDate}</td>
                                                         <td className="py-3 px-4 font-mono text-slate-700">
@@ -959,27 +1366,43 @@ function ClientDetailContent() {
                                                                         Paid: {p.paidDate}
                                                                     </div>
                                                                 )}
-                                                              
+
                                                             </div>
                                                         </td>
                                                         {isAdmin && (
                                                             <td className="py-3 px-4 text-right">
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => {
-                                                                        if (isPaid) {
-                                                                            openRevertModal(p);
-                                                                        } else {
-                                                                            openPayModal(p);
-                                                                        }
-                                                                    }}
-                                                                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${isPaid
-                                                                        ? "bg-slate-100 text-slate-700 hover:bg-amber-50 hover:text-amber-800 border border-slate-200"
-                                                                        : "bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs"
-                                                                        }`}
-                                                                >
-                                                                    {isPaid ? "Mark Pending" : "Mark Paid"}
-                                                                </button>
+                                                                <div className="inline-flex items-center gap-2">
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => {
+                                                                            setEditPayment(p);
+                                                                            setEditPayDueDate(p.dueDate || "");
+                                                                            setEditPayPrincipal(String(p.principalAmount ?? 0));
+                                                                            setEditPayInterest(String(p.interestAmount ?? 0));
+                                                                            setEditPayAmount(String(p.installmentAmount ?? 0));
+                                                                            setEditPayBalance(String(p.remainingBalance ?? 0));
+                                                                        }}
+                                                                        className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200 transition-all cursor-pointer"
+                                                                    >
+                                                                        Edit
+                                                                    </button>
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => {
+                                                                            if (isPaid) {
+                                                                                openRevertModal(p);
+                                                                            } else {
+                                                                                openPayModal(p);
+                                                                            }
+                                                                        }}
+                                                                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${isPaid
+                                                                            ? "bg-slate-100 text-slate-700 hover:bg-amber-50 hover:text-amber-800 border border-slate-200"
+                                                                            : "bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs"
+                                                                            }`}
+                                                                    >
+                                                                        {isPaid ? "Mark Pending" : "Mark Paid"}
+                                                                    </button>
+                                                                </div>
                                                             </td>
                                                         )}
                                                     </tr>
@@ -989,6 +1412,59 @@ function ClientDetailContent() {
                                     </tbody>
                                 </table>
                             </div>
+                            {displayedPayments.length > 0 && (
+                                <div className="px-6 py-3 border-t border-slate-100 flex items-center justify-between bg-slate-50/50">
+                                    <span className="text-xs text-slate-600 font-medium">
+                                        Showing {(paymentPage - 1) * ITEMS_PER_PAGE + 1}–{Math.min(paymentPage * ITEMS_PER_PAGE, displayedPayments.length)} of {displayedPayments.length} installments
+                                    </span>
+                                    <div className="flex items-center gap-2">
+                                        <button
+                                            type="button"
+                                            disabled={paymentPage <= 1}
+                                            onClick={() => setPaymentPage((p) => Math.max(1, p - 1))}
+                                            className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                                        >
+                                            Previous
+                                        </button>
+                                        <span className="text-xs font-bold text-slate-700 px-2">
+                                            Page {paymentPage} of {totalPaymentPages}
+                                        </span>
+                                        <button
+                                            type="button"
+                                            disabled={paymentPage >= totalPaymentPages}
+                                            onClick={() => setPaymentPage((p) => Math.min(totalPaymentPages, p + 1))}
+                                            className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                                        >
+                                            Next
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    )}
+
+                    {isAdmin && (
+                        <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-200">
+                            <button
+                                type="button"
+                                onClick={openEditModal}
+                                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-blue-200 bg-blue-50 text-black hover:bg-blue-100 font-bold text-xs transition-colors cursor-pointer"
+                            >
+                                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                                    <path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                </svg>
+                                Edit
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setShowDeleteModal(true)}
+                                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 font-bold text-xs transition-colors cursor-pointer"
+                            >
+                                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                                    <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                </svg>
+                                Delete
+                            </button>
                         </div>
                     )}
                 </main>
@@ -1268,23 +1744,14 @@ function ClientDetailContent() {
                                 <span className="text-slate-500">Client Name:</span>
                                 <span className="font-bold text-slate-900">{client.personalInfo.fullName}</span>
                             </div>
-                            <div className="flex justify-between">
-                                <span className="text-slate-500">Client ID:</span>
-                                <span className="font-mono font-bold text-slate-900">{client.clientId}</span>
-                            </div>
+
                             <div className="flex justify-between">
                                 <span className="text-slate-500">Loan Amount:</span>
                                 <span className="font-mono font-bold text-slate-900">{formatINR(client.loanAmount)}</span>
                             </div>
-                            <div className="flex justify-between">
-                                <span className="text-slate-500">Installments:</span>
-                                <span className="font-mono text-slate-700">{payments.length} records in database</span>
-                            </div>
+
                         </div>
 
-                        <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-left text-[11px] text-red-800 leading-relaxed">
-                            <strong>Warning:</strong> Client profile and all {payments.length} installment payment records will be permanently removed from the database. This action cannot be undone.
-                        </div>
 
                         <div className="flex items-center gap-3 pt-2">
                             <button
@@ -1307,10 +1774,544 @@ function ClientDetailContent() {
                                         <span>Deleting All Data...</span>
                                     </>
                                 ) : (
-                                    <span>Yes, Delete All Data</span>
+                                    <span>Yes, Delete </span>
                                 )}
                             </button>
                         </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Edit Client Modal */}
+            {showEditModal && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+                    <div className="w-full max-w-2xl rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden">
+                        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50/70">
+                            <div>
+                                <h3 className="text-base font-bold text-slate-900">Edit Client Details</h3>
+                                <p className="text-xs text-slate-500">Update personal information, address, loan details, status, and notes.</p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setShowEditModal(false)}
+                                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-200/60 hover:text-slate-700 cursor-pointer"
+                            >
+                                ✕
+                            </button>
+                        </div>
+
+                        <form onSubmit={handleSaveEdit} className="p-6 space-y-5 max-h-[78vh] overflow-y-auto">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label className="block text-xs font-semibold text-slate-700 mb-1">Full Name *</label>
+                                    <input
+                                        type="text"
+                                        required
+                                        value={editForm.fullName}
+                                        onChange={(e) => setEditForm({ ...editForm, fullName: e.target.value })}
+                                        className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900 focus:border-[#0545F0] focus:outline-none"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-semibold text-slate-700 mb-1">Mobile Number *</label>
+                                    <input
+                                        type="text"
+                                        required
+                                        value={editForm.mobileNumber}
+                                        onChange={(e) => setEditForm({ ...editForm, mobileNumber: e.target.value })}
+                                        className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900 focus:border-[#0545F0] focus:outline-none"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-semibold text-slate-700 mb-1">Email</label>
+                                    <input
+                                        type="email"
+                                        value={editForm.email}
+                                        onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
+                                        className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900 focus:border-[#0545F0] focus:outline-none"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-semibold text-slate-700 mb-1">Occupation</label>
+                                    <input
+                                        type="text"
+                                        value={editForm.occupation}
+                                        onChange={(e) => setEditForm({ ...editForm, occupation: e.target.value })}
+                                        className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900 focus:border-[#0545F0] focus:outline-none"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-semibold text-slate-700 mb-1">Date of Birth</label>
+                                    <input
+                                        type="date"
+                                        value={editForm.dateOfBirth}
+                                        onChange={(e) => setEditForm({ ...editForm, dateOfBirth: e.target.value })}
+                                        className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900 focus:border-[#0545F0] focus:outline-none"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-semibold text-slate-700 mb-1">Gender</label>
+                                    <select
+                                        value={editForm.gender}
+                                        onChange={(e) => setEditForm({ ...editForm, gender: e.target.value })}
+                                        className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900 focus:border-[#0545F0] focus:outline-none bg-white"
+                                    >
+                                        <option value="">Select Gender</option>
+                                        <option value="Male">Male</option>
+                                        <option value="Female">Female</option>
+                                        <option value="Other">Other</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div className="border-t border-slate-100 pt-4">
+                                <h4 className="text-xs font-bold text-slate-800 mb-3">Address</h4>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <div className="sm:col-span-2">
+                                        <label className="block text-xs font-semibold text-slate-700 mb-1">Street</label>
+                                        <input
+                                            type="text"
+                                            value={editForm.street}
+                                            onChange={(e) => setEditForm({ ...editForm, street: e.target.value })}
+                                            className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900 focus:border-[#0545F0] focus:outline-none"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-xs font-semibold text-slate-700 mb-1">City</label>
+                                        <input
+                                            type="text"
+                                            value={editForm.city}
+                                            onChange={(e) => setEditForm({ ...editForm, city: e.target.value })}
+                                            className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900 focus:border-[#0545F0] focus:outline-none"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-xs font-semibold text-slate-700 mb-1">State</label>
+                                        <input
+                                            type="text"
+                                            value={editForm.state}
+                                            onChange={(e) => setEditForm({ ...editForm, state: e.target.value })}
+                                            className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900 focus:border-[#0545F0] focus:outline-none"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-xs font-semibold text-slate-700 mb-1">PIN Code</label>
+                                        <input
+                                            type="text"
+                                            value={editForm.pinCode}
+                                            onChange={(e) => setEditForm({ ...editForm, pinCode: e.target.value })}
+                                            className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900 focus:border-[#0545F0] focus:outline-none"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-xs font-semibold text-slate-700 mb-1">Country</label>
+                                        <input
+                                            type="text"
+                                            value={editForm.country}
+                                            onChange={(e) => setEditForm({ ...editForm, country: e.target.value })}
+                                            className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900 focus:border-[#0545F0] focus:outline-none"
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="border-t border-slate-100 pt-4">
+                                <h4 className="text-xs font-bold text-slate-800 mb-3">Loan Details</h4>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <div>
+                                        <label className="block text-xs font-semibold text-slate-700 mb-1">Loan Amount (₹) *</label>
+                                        <input
+                                            type="number"
+                                            min="1"
+                                            required
+                                            value={editForm.loanAmount}
+                                            onChange={(e) => setEditForm({ ...editForm, loanAmount: e.target.value })}
+                                            className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900 focus:border-[#0545F0] focus:outline-none"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-xs font-semibold text-slate-700 mb-1">Interest Rate (%) *</label>
+                                        <input
+                                            type="number"
+                                            step="0.01"
+                                            min="0"
+                                            required
+                                            value={editForm.interestRate}
+                                            onChange={(e) => setEditForm({ ...editForm, interestRate: e.target.value })}
+                                            className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900 focus:border-[#0545F0] focus:outline-none"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-xs font-semibold text-slate-700 mb-1">Interest Period</label>
+                                        <select
+                                            value={editForm.interestPeriod}
+                                            onChange={(e) => setEditForm({ ...editForm, interestPeriod: e.target.value as "monthly" | "yearly" })}
+                                            className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900 focus:border-[#0545F0] focus:outline-none bg-white"
+                                        >
+                                            <option value="monthly">Monthly (%)</option>
+                                            <option value="yearly">Yearly (%)</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label className="block text-xs font-semibold text-slate-700 mb-1">Duration (Months) *</label>
+                                        <input
+                                            type="number"
+                                            min="1"
+                                            required
+                                            value={editForm.loanDuration}
+                                            onChange={(e) => setEditForm({ ...editForm, loanDuration: e.target.value })}
+                                            className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900 focus:border-[#0545F0] focus:outline-none"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-xs font-semibold text-slate-700 mb-1">Repayment Type</label>
+                                        <select
+                                            value={editForm.repaymentType}
+                                            onChange={(e) => setEditForm({ ...editForm, repaymentType: e.target.value as "emi" | "monthly_interest" })}
+                                            className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900 focus:border-[#0545F0] focus:outline-none bg-white"
+                                        >
+                                            <option value="emi">Monthly EMI</option>
+                                            <option value="monthly_interest">Monthly Interest Only</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label className="block text-xs font-semibold text-slate-700 mb-1">Calculation Method</label>
+                                        <select
+                                            value={editForm.calculationMethod}
+                                            onChange={(e) => setEditForm({ ...editForm, calculationMethod: e.target.value as CalculationMethod })}
+                                            className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900 focus:border-[#0545F0] focus:outline-none bg-white"
+                                        >
+                                            <option value="reducing_balance">Reducing Balance</option>
+                                            <option value="flat_rate">Flat Rate</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label className="block text-xs font-semibold text-slate-700 mb-1">Start Date</label>
+                                        <input
+                                            type="date"
+                                            value={editForm.startDate}
+                                            onChange={(e) => setEditForm({ ...editForm, startDate: e.target.value })}
+                                            className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900 focus:border-[#0545F0] focus:outline-none"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-xs font-semibold text-slate-700 mb-1">Payment Due Date</label>
+                                        <input
+                                            type="date"
+                                            value={editForm.paymentDueDate}
+                                            onChange={(e) => setEditForm({ ...editForm, paymentDueDate: e.target.value })}
+                                            className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900 focus:border-[#0545F0] focus:outline-none"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-xs font-semibold text-slate-700 mb-1">Account Status</label>
+                                        <select
+                                            value={editForm.status}
+                                            onChange={(e) => setEditForm({ ...editForm, status: e.target.value })}
+                                            className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900 focus:border-[#0545F0] focus:outline-none bg-white"
+                                        >
+                                            <option value="active">Active</option>
+                                            <option value="inactive">Inactive</option>
+                                            <option value="closed">Closed</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="border-t border-slate-100 pt-4">
+                                <label className="block text-xs font-semibold text-slate-700 mb-1">Notes</label>
+                                <textarea
+                                    rows={3}
+                                    value={editForm.notes}
+                                    onChange={(e) => setEditForm({ ...editForm, notes: e.target.value })}
+                                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900 focus:border-[#0545F0] focus:outline-none"
+                                />
+                            </div>
+
+                            <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-100">
+                                <button
+                                    type="button"
+                                    disabled={isSavingEdit}
+                                    onClick={() => setShowEditModal(false)}
+                                    className="px-4 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50 cursor-pointer disabled:opacity-50"
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    type="submit"
+                                    disabled={isSavingEdit}
+                                    className="px-5 py-2 rounded-xl bg-[#0545F0] hover:bg-blue-700 text-white text-xs font-bold cursor-pointer disabled:opacity-60 flex items-center gap-2 shadow-xs"
+                                >
+                                    {isSavingEdit ? (
+                                        <>
+                                            <div className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                                            <span>Saving...</span>
+                                        </>
+                                    ) : (
+                                        <span>Save Changes</span>
+                                    )}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
+
+            {/* Edit Loan Breakdown Modal */}
+            {isEditLoanOpen && client && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+                    <div className="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-lg overflow-hidden">
+                        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                            <h3 className="text-base font-bold text-slate-900">Edit Loan Breakdown</h3>
+                            <button
+                                type="button"
+                                onClick={() => setIsEditLoanOpen(false)}
+                                className="text-slate-400 hover:text-slate-600 text-sm font-bold cursor-pointer"
+                            >
+                                ✕
+                            </button>
+                        </div>
+                        <form onSubmit={handleSaveLoanEdit} className="p-6 space-y-4">
+                            {errorMsg && (
+                                <div className="rounded-xl bg-red-50 border border-red-200 px-3 py-2 text-xs font-medium text-red-700">
+                                    {errorMsg}
+                                </div>
+                            )}
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label className="block text-xs font-bold text-slate-700 mb-1">Loan Amount (₹)</label>
+                                    <input
+                                        type="number"
+                                        required
+                                        min="1"
+                                        value={editLoanAmount}
+                                        onChange={(e) => setEditLoanAmount(e.target.value)}
+                                        className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#0545F0]"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-bold text-slate-700 mb-1">Interest Rate (%)</label>
+                                    <input
+                                        type="number"
+                                        required
+                                        min="0"
+                                        step="0.01"
+                                        value={editInterestRate}
+                                        onChange={(e) => setEditInterestRate(e.target.value)}
+                                        className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#0545F0]"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-bold text-slate-700 mb-1">Interest Period</label>
+                                    <select
+                                        value={editInterestPeriod}
+                                        onChange={(e) => setEditInterestPeriod(e.target.value as "monthly" | "yearly")}
+                                        className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0545F0]"
+                                    >
+                                        <option value="monthly">Monthly</option>
+                                        <option value="yearly">Yearly</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-bold text-slate-700 mb-1">Duration (Months)</label>
+                                    <input
+                                        type="number"
+                                        required
+                                        min="1"
+                                        value={editLoanDuration}
+                                        onChange={(e) => setEditLoanDuration(e.target.value)}
+                                        className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#0545F0]"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-bold text-slate-700 mb-1">Repayment Type</label>
+                                    <select
+                                        value={editRepaymentType}
+                                        onChange={(e) => {
+                                            const nextType = e.target.value as "emi" | "monthly_interest";
+                                            setEditRepaymentType(nextType);
+                                            setEditCalculationMethod(
+                                                nextType === "monthly_interest" ? "fixed_monthly" : "reducing_balance"
+                                            );
+                                        }}
+                                        className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0545F0]"
+                                    >
+                                        <option value="emi">EMI Loan</option>
+                                        <option value="monthly_interest">Monthly Interest Loan</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-bold text-slate-700 mb-1">Calculation Method</label>
+                                    <select
+                                        value={editCalculationMethod}
+                                        onChange={(e) => setEditCalculationMethod(e.target.value as CalculationMethod)}
+                                        className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0545F0]"
+                                    >
+                                        {editRepaymentType === "emi" ? (
+                                            <>
+                                                <option value="reducing_balance">Reducing Balance EMI</option>
+                                                <option value="flat">Flat Rate EMI</option>
+                                            </>
+                                        ) : (
+                                            <>
+                                                <option value="fixed_monthly">Fixed Monthly Interest</option>
+                                                <option value="daily">Daily Pro-rata Basis</option>
+                                            </>
+                                        )}
+                                    </select>
+                                </div>
+                                {(() => {
+                                    const preview = calculateLoan({
+                                        amount: Number(editLoanAmount) || 0,
+                                        interestRate: Number(editInterestRate) || 0,
+                                        interestPeriod: editInterestPeriod,
+                                        months: Number(editLoanDuration) || 0,
+                                        calculationMethod: editCalculationMethod,
+                                        repaymentType: editRepaymentType,
+                                    });
+                                    if (!preview) return null;
+                                    return (
+                                        <div className="sm:col-span-2 rounded-xl bg-slate-50 border border-slate-200 p-3 grid grid-cols-3 gap-2 text-center">
+                                            <div>
+                                                <div className="text-[10px] font-bold uppercase text-slate-500">
+                                                    {editRepaymentType === "emi" ? "Monthly EMI" : "Monthly Interest"}
+                                                </div>
+                                                <div className="text-sm font-black font-mono text-[#0545F0]">
+                                                    {formatINR(editRepaymentType === "emi" ? preview.monthlyEMI : preview.monthlyInterest)}
+                                                </div>
+                                            </div>
+                                            <div>
+                                                <div className="text-[10px] font-bold uppercase text-slate-500">Total Interest</div>
+                                                <div className="text-sm font-bold font-mono text-amber-700">
+                                                    {formatINR(preview.totalInterest)}
+                                                </div>
+                                            </div>
+                                            <div>
+                                                <div className="text-[10px] font-bold uppercase text-slate-500">Total Payable</div>
+                                                <div className="text-sm font-black font-mono text-slate-900">
+                                                    {formatINR(preview.totalAmountPayable)}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    );
+                                })()}
+                                <div className="sm:col-span-2">
+                                    <label className="block text-xs font-bold text-slate-700 mb-1">Notes</label>
+                                    <textarea
+                                        rows={2}
+                                        value={editLoanNotes}
+                                        onChange={(e) => setEditLoanNotes(e.target.value)}
+                                        className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0545F0]"
+                                    />
+                                </div>
+                            </div>
+                            <div className="flex justify-end gap-3 pt-2">
+                                <button
+                                    type="button"
+                                    onClick={() => setIsEditLoanOpen(false)}
+                                    className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    type="submit"
+                                    disabled={isSavingLoanEdit}
+                                    className="px-5 py-2 rounded-xl bg-[#0545F0] hover:bg-blue-700 text-white text-xs font-bold disabled:opacity-50 cursor-pointer"
+                                >
+                                    {isSavingLoanEdit ? "Saving..." : "Save Loan"}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
+
+            {/* Edit Installment Modal */}
+            {editPayment && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+                    <div className="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-md overflow-hidden">
+                        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                            <h3 className="text-base font-bold text-slate-900">
+                                Edit Installment M{editPayment.installmentNumber}
+                            </h3>
+                            <button
+                                type="button"
+                                onClick={() => setEditPayment(null)}
+                                className="text-slate-400 hover:text-slate-600 text-sm font-bold cursor-pointer"
+                            >
+                                ✕
+                            </button>
+                        </div>
+                        <form onSubmit={handleSavePaymentEdit} className="p-6 space-y-4">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div className="sm:col-span-2">
+                                    <label className="block text-xs font-bold text-slate-700 mb-1">Due Date</label>
+                                    <input
+                                        type="date"
+                                        required
+                                        value={editPayDueDate}
+                                        onChange={(e) => setEditPayDueDate(e.target.value)}
+                                        className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#0545F0]"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-bold text-slate-700 mb-1">Principal (₹)</label>
+                                    <input
+                                        type="number"
+                                        step="0.01"
+                                        value={editPayPrincipal}
+                                        onChange={(e) => setEditPayPrincipal(e.target.value)}
+                                        className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#0545F0]"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-bold text-slate-700 mb-1">Interest (₹)</label>
+                                    <input
+                                        type="number"
+                                        step="0.01"
+                                        value={editPayInterest}
+                                        onChange={(e) => setEditPayInterest(e.target.value)}
+                                        className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#0545F0]"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-bold text-slate-700 mb-1">EMI / Due Amount (₹)</label>
+                                    <input
+                                        type="number"
+                                        step="0.01"
+                                        value={editPayAmount}
+                                        onChange={(e) => setEditPayAmount(e.target.value)}
+                                        className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#0545F0]"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-bold text-slate-700 mb-1">Remaining Balance (₹)</label>
+                                    <input
+                                        type="number"
+                                        step="0.01"
+                                        value={editPayBalance}
+                                        onChange={(e) => setEditPayBalance(e.target.value)}
+                                        className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#0545F0]"
+                                    />
+                                </div>
+                            </div>
+                            <div className="flex justify-end gap-3 pt-2">
+                                <button
+                                    type="button"
+                                    onClick={() => setEditPayment(null)}
+                                    className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    type="submit"
+                                    disabled={isSavingPaymentEdit}
+                                    className="px-5 py-2 rounded-xl bg-[#0545F0] hover:bg-blue-700 text-white text-xs font-bold disabled:opacity-50 cursor-pointer"
+                                >
+                                    {isSavingPaymentEdit ? "Saving..." : "Save Installment"}
+                                </button>
+                            </div>
+                        </form>
                     </div>
                 </div>
             )}
