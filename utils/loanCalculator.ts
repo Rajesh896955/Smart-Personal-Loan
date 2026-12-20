@@ -279,10 +279,10 @@ export function calculateLoan({
  * Format currency in Indian numbering format (e.g. ₹10,000.00)
  */
 export function formatINR(val: number | string | undefined | null): string {
-    const num = Number(val) || 0;
+    const num = Math.round(Number(val) || 0);
     return new Intl.NumberFormat("en-IN", {
         style: "currency",
         currency: "INR",
-        maximumFractionDigits: 2,
+        maximumFractionDigits: 0,
     }).format(num);
 }

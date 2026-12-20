@@ -1194,7 +1194,7 @@ function ClientManagementContent() {
                                             <button
                                                 type="button"
                                                 onClick={() => {
-                                                    setRepaymentType(null);
+                                                    setRepaymentType("emi");
                                                     setCalculationMethod("reducing_balance");
                                                 }}
                                                 className={`p-4 rounded-2xl border-2 text-left transition-all cursor-pointer relative ${repaymentType === "emi"
@@ -1248,334 +1248,322 @@ function ClientManagementContent() {
                                         </div>
                                     ) : (
                                         <>
-                                    {/* Duration (Months) Selector in Step 4 */}
-                                    <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-2.5">
-                                        <div className="flex items-center justify-between">
-                                            <label className="block text-xs font-bold text-slate-700 lowercase first-letter:uppercase tracking-wider">
-                                                {repaymentType === "emi" ? "Select Loan Duration (Months) *" : "Select Estimated Duration (Months) *"}
-                                            </label>
-                                            <span className="text-xs font-mono font-bold text-[#0545F0]">
-                                                {loanDuration ? `${loanDuration} Months` : "Not set"}
-                                            </span>
-                                        </div>
-                                        <div className="flex flex-wrap items-center gap-2">
-                                            {[3, 6, 12, 18, 24, 36].map((m) => (
-                                                <button
-                                                    key={m}
-                                                    type="button"
-                                                    onClick={() => setLoanDuration(m)}
-                                                    className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${loanDuration === m
-                                                        ? "bg-[#0545F0] text-white border-[#0545F0] shadow-xs"
-                                                        : "bg-white text-slate-700 border-slate-200 hover:border-slate-300"
-                                                        }`}
-                                                >
-                                                    {m}M
-                                                </button>
-                                            ))}
-                                            <input
-                                                type="number"
-                                                min="1"
-                                                step="1"
-                                                placeholder="Custom months"
-                                                value={loanDuration || ""}
-                                                onChange={(e) => setLoanDuration(Number(e.target.value))}
-                                                onWheel={(e) => e.currentTarget.blur()}
-                                                className="w-32 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-900 focus:border-[#0545F0] focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                                            />
-                                        </div>
-                                    </div>
-
-                                    <div className="rounded-2xl bg-white border border-slate-200 p-5 shadow-2xs space-y-4">
-                                        <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-                                            <div className="text-xs font-bold uppercase tracking-wider text-[#0545F0] flex items-center gap-1.5">
-                                                <span>⚡</span>
-                                                <span>
-                                                    {repaymentType === "emi"
-                                                        ? "EMI Automated Calculation"
-                                                        : "Monthly Interest Automated Calculation"}
-                                                </span>
+                                            {/* Duration (Months) Selector in Step 4 */}
+                                            <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-2.5">
+                                                <div className="flex items-center justify-between">
+                                                    <label className="block text-xs font-bold text-slate-700 lowercase first-letter:uppercase tracking-wider">
+                                                        {repaymentType === "emi" ? "Select Loan Duration (Months) *" : "Select Estimated Duration (Months) *"}
+                                                    </label>
+                                                    <span className="text-xs font-mono font-bold text-[#0545F0]">
+                                                        {loanDuration ? `${loanDuration} Months` : "Not set"}
+                                                    </span>
+                                                </div>
+                                                <div className="flex flex-wrap items-center gap-2">
+                                                    {[3, 6, 12, 18, 24, 36].map((m) => (
+                                                        <button
+                                                            key={m}
+                                                            type="button"
+                                                            onClick={() => setLoanDuration(m)}
+                                                            className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${loanDuration === m
+                                                                ? "bg-[#0545F0] text-white border-[#0545F0] shadow-xs"
+                                                                : "bg-white text-slate-700 border-slate-200 hover:border-slate-300"
+                                                                }`}
+                                                        >
+                                                            {m}M
+                                                        </button>
+                                                    ))}
+                                                    <input
+                                                        type="number"
+                                                        min="1"
+                                                        step="1"
+                                                        placeholder="Custom months"
+                                                        value={loanDuration || ""}
+                                                        onChange={(e) => setLoanDuration(Number(e.target.value))}
+                                                        onWheel={(e) => e.currentTarget.blur()}
+                                                        className="w-32 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-900 focus:border-[#0545F0] focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                                    />
+                                                </div>
                                             </div>
-                                            <div className="flex items-center gap-2">
-                                                <span className="text-[10px] text-slate-400 font-medium hidden sm:inline">Basis:</span>
-                                                <span
-                                                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider border ${repaymentType === "monthly_interest"
-                                                        ? calculationMethod === "daily"
-                                                            ? "bg-indigo-50 text-indigo-700 border-indigo-200"
-                                                            : "bg-purple-50 text-purple-700 border-purple-200"
-                                                        : calculationMethod === "flat"
-                                                            ? "bg-amber-50 text-amber-800 border-amber-200"
-                                                            : "bg-blue-50 text-[#0545F0] border-blue-200"
-                                                        }`}
-                                                >
-                                                    {calculationMethod === "reducing_balance" && "Reducing Balance EMI"}
-                                                    {calculationMethod === "flat" && "Flat Rate EMI"}
-                                                    {calculationMethod === "fixed_monthly" && "Fixed Monthly Interest"}
-                                                    {calculationMethod === "daily" && "Daily Pro-rata Basis"}
-                                                </span>
+
+                                            <div className="rounded-2xl bg-white border border-slate-200 p-5 shadow-2xs space-y-4">
+                                                <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                                                    <div className="text-xs font-bold uppercase tracking-wider text-[#0545F0] flex items-center gap-1.5">
+                                                        <span>⚡</span>
+                                                        <span>
+                                                            {repaymentType === "emi"
+                                                                ? "EMI Automated Calculation"
+                                                                : "Monthly Interest Automated Calculation"}
+                                                        </span>
+                                                    </div>
+                                                    <div className="flex items-center gap-2">
+                                                        <span className="text-[10px] text-slate-400 font-medium hidden sm:inline">Basis:</span>
+                                                        <span
+                                                            className={`px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider border ${repaymentType === "monthly_interest"
+                                                                ? calculationMethod === "daily"
+                                                                    ? "bg-indigo-50 text-indigo-700 border-indigo-200"
+                                                                    : "bg-purple-50 text-purple-700 border-purple-200"
+                                                                : calculationMethod === "flat"
+                                                                    ? "bg-amber-50 text-amber-800 border-amber-200"
+                                                                    : "bg-blue-50 text-[#0545F0] border-blue-200"
+                                                                }`}
+                                                        >
+                                                            {calculationMethod === "reducing_balance" && "Reducing Balance EMI"}
+                                                            {calculationMethod === "flat" && "Flat Rate EMI"}
+                                                            {calculationMethod === "fixed_monthly" && "Fixed Monthly Interest"}
+                                                            {calculationMethod === "daily" && "Daily Pro-rata Basis"}
+                                                        </span>
+                                                    </div>
+                                                </div>
+
+                                                {/* CASE 1: Monthly Interest - Fixed Monthly */}
+                                                {repaymentType === "monthly_interest" && calculationMethod === "fixed_monthly" && (
+                                                    <>
+                                                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                                                            {/* Monthly Interest Due */}
+                                                            <div className="p-3.5 rounded-xl bg-purple-50/70 border border-purple-200/80">
+                                                                <div className="text-[10px] text-purple-800 font-bold uppercase tracking-wider">
+                                                                    Monthly Interest Due
+                                                                </div>
+                                                                <div className="text-xl font-black text-purple-700 font-mono mt-0.5">
+                                                                    {calculation ? formatINR(calculation.monthlyInterest) : "—"}
+                                                                </div>
+
+                                                            </div>
+
+                                                            {/* Outstanding Principal */}
+                                                            <div className="p-3.5 rounded-xl bg-blue-50/60 border border-blue-200/80">
+                                                                <div className="text-[10px] text-blue-800 font-bold uppercase tracking-wider">
+                                                                    Outstanding Principal
+                                                                </div>
+                                                                <div className="text-lg font-bold text-blue-700 font-mono mt-0.5">
+                                                                    {calculation ? formatINR(calculation.outstandingPrincipal) : "—"}
+                                                                </div>
+
+                                                            </div>
+
+                                                            {/* Total Interest (Projected) */}
+                                                            <div className="p-3.5 rounded-xl bg-amber-50/60 border border-amber-200/80">
+                                                                <div className="text-[10px] text-amber-800 font-bold uppercase tracking-wider">
+                                                                    {loanDuration}m Total Interest
+                                                                </div>
+                                                                <div className="text-lg font-bold text-amber-700 font-mono mt-0.5">
+                                                                    {calculation ? formatINR(calculation.totalInterest) : "—"}
+                                                                </div>
+                                                                <div className="text-[10px] text-amber-700 mt-1 font-sans">
+                                                                    {calculation && loanDuration > 0 ? `${loanDuration} × ${formatINR(calculation.monthlyInterest)}` : "—"}
+                                                                </div>
+                                                            </div>
+
+                                                            {/* Total Settlement Amount */}
+                                                            <div className="p-3.5 rounded-xl bg-slate-900 text-white border border-slate-800">
+                                                                <div className="text-[10px] text-slate-300 font-bold uppercase tracking-wider">
+                                                                    Total Settlement
+                                                                </div>
+                                                                <div className="text-lg font-black font-mono mt-0.5 text-white">
+                                                                    {calculation ? formatINR(calculation.totalAmountPayable) : "—"}
+                                                                </div>
+
+                                                            </div>
+                                                        </div>
+
+                                                    </>
+                                                )}
+
+                                                {/* CASE 2: Monthly Interest - Daily Pro-rata */}
+                                                {repaymentType === "monthly_interest" && calculationMethod === "daily" && (
+                                                    <>
+                                                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                                                            {/* Daily Interest Rate */}
+                                                            <div className="p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-200/80">
+                                                                <div className="text-[10px] text-indigo-800 font-bold uppercase tracking-wider">
+                                                                    Daily Interest Rate
+                                                                </div>
+                                                                <div className="text-xl font-black text-indigo-700 font-mono mt-0.5">
+                                                                    {calculation
+                                                                        ? formatINR(Number(((calculation.principalAmount * (calculation.monthlyRate / 100)) / 30).toFixed(2)))
+                                                                        : "—"}
+                                                                    <span className="text-xs font-semibold text-indigo-500 font-sans"> /day</span>
+                                                                </div>
+                                                                <div className="text-[10px] text-indigo-600 mt-1 font-sans">
+                                                                    Har din ka pro-rata hisaab
+                                                                </div>
+                                                            </div>
+
+                                                            {/* Est. 30 Days Interest */}
+                                                            <div className="p-3.5 rounded-xl bg-purple-50/60 border border-purple-200/80">
+                                                                <div className="text-[10px] text-purple-800 font-bold uppercase tracking-wider">
+                                                                    Est. Monthly Interest
+                                                                </div>
+                                                                <div className="text-lg font-bold text-purple-700 font-mono mt-0.5">
+                                                                    {calculation ? formatINR(calculation.monthlyInterest) : "—"}
+                                                                </div>
+                                                                <div className="text-[10px] text-purple-600 mt-1 font-sans">
+                                                                    ~30 dino ka interest
+                                                                </div>
+                                                            </div>
+
+                                                            {/* Outstanding Principal */}
+                                                            <div className="p-3.5 rounded-xl bg-blue-50/60 border border-blue-200/80">
+                                                                <div className="text-[10px] text-blue-800 font-bold uppercase tracking-wider">
+                                                                    Outstanding Principal
+                                                                </div>
+                                                                <div className="text-lg font-bold text-blue-700 font-mono mt-0.5">
+                                                                    {calculation ? formatINR(calculation.outstandingPrincipal) : "—"}
+                                                                </div>
+                                                                <div className="text-[10px] text-blue-600 mt-1 font-sans">
+                                                                    Principal amount pending
+                                                                </div>
+                                                            </div>
+
+                                                            {/* Settlement Rule */}
+                                                            <div className="p-3.5 rounded-xl bg-slate-900 text-white border border-slate-800">
+                                                                <div className="text-[10px] text-slate-300 font-bold uppercase tracking-wider">
+                                                                    Settlement Rule
+                                                                </div>
+                                                                <div className="text-sm font-black font-mono mt-1 text-white">
+                                                                    Principal + (Days × Daily)
+                                                                </div>
+                                                                <div className="text-[10px] text-slate-400 mt-1 font-sans">
+                                                                    Active dino ka hisaab
+                                                                </div>
+                                                            </div>
+                                                        </div>
+
+                                                        <div className="p-3 rounded-xl bg-indigo-50/50 border border-indigo-100 text-xs text-indigo-900 flex items-start gap-2">
+                                                            <span className="text-sm">📌</span>
+                                                            <div>
+                                                                <strong>Daily Pro-rata Basis Selected:</strong> Borrower jitne din loan active rakhega, keval utne dino ka per-day (approx <strong>{calculation ? formatINR(Number(((calculation.principalAmount * (calculation.monthlyRate / 100)) / 30).toFixed(2))) : "₹0"}/day</strong>) interest calculate hoga. Beech mein kisi bhi din settle karne par actual active dino ka hisaab banega.
+                                                            </div>
+                                                        </div>
+                                                    </>
+                                                )}
+
+                                                {/* CASE 3: EMI - Reducing Balance */}
+                                                {repaymentType === "emi" && calculationMethod === "reducing_balance" && (
+                                                    <>
+                                                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                                                            {/* Monthly EMI */}
+                                                            <div className="p-3.5 rounded-xl bg-emerald-50/60 border border-emerald-200/80">
+                                                                <div className="text-[10px] text-emerald-800 font-bold uppercase tracking-wider">
+                                                                    Monthly EMI
+                                                                </div>
+                                                                <div className="text-xl font-black text-emerald-700 font-mono mt-0.5">
+                                                                    {calculation ? formatINR(calculation.monthlyEMI) : "—"}
+                                                                </div>
+                                                                <div className="text-[10px] text-emerald-600 mt-1 font-sans">
+                                                                    Principal + Reducing Interest
+                                                                </div>
+                                                            </div>
+
+                                                            {/* Monthly Interest (M1) */}
+                                                            <div className="p-3.5 rounded-xl bg-amber-50/60 border border-amber-200/80">
+                                                                <div className="text-[10px] text-amber-800 font-bold uppercase tracking-wider">
+                                                                    Month 1 Interest
+                                                                </div>
+                                                                <div className="text-lg font-bold text-amber-700 font-mono mt-0.5">
+                                                                    {calculation ? formatINR(calculation.monthlyInterest) : "—"}
+                                                                </div>
+                                                                <div className="text-[10px] text-amber-700 mt-1 font-sans">
+                                                                    Decreases every month
+                                                                </div>
+                                                            </div>
+
+                                                            {/* Total Interest */}
+                                                            <div className="p-3.5 rounded-xl bg-amber-50/60 border border-amber-200/80">
+                                                                <div className="text-[10px] text-amber-800 font-bold uppercase tracking-wider">
+                                                                    Total Interest
+                                                                </div>
+                                                                <div className="text-lg font-bold text-amber-700 font-mono mt-0.5">
+                                                                    {calculation ? formatINR(calculation.totalInterest) : "—"}
+                                                                </div>
+                                                                <div className="text-[10px] text-amber-700 mt-1 font-sans">
+                                                                    {calculation && loanDuration > 0 ? `Over ${loanDuration} months` : "—"}
+                                                                </div>
+                                                            </div>
+
+                                                            {/* Total Amount Payable */}
+                                                            <div className="p-3.5 rounded-xl bg-slate-900 text-white border border-slate-800">
+                                                                <div className="text-[10px] text-slate-300 font-bold uppercase tracking-wider">
+                                                                    Total Payable
+                                                                </div>
+                                                                <div className="text-lg font-black font-mono mt-0.5 text-white">
+                                                                    {calculation ? formatINR(calculation.totalAmountPayable) : "—"}
+                                                                </div>
+                                                                <div className="text-[10px] text-slate-400 mt-1 font-sans">
+                                                                    Loan fully cleared (₹0 balance)
+                                                                </div>
+                                                            </div>
+                                                        </div>
+
+                                                    </>
+                                                )}
+
+                                                {/* CASE 4: EMI - Flat Interest */}
+                                                {repaymentType === "emi" && calculationMethod === "flat" && (
+                                                    <>
+                                                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                                                            {/* Monthly Flat EMI */}
+                                                            <div className="p-3.5 rounded-xl bg-blue-50/70 border border-blue-200/80">
+                                                                <div className="text-[10px] text-blue-800 font-bold uppercase tracking-wider">
+                                                                    Monthly Flat EMI
+                                                                </div>
+                                                                <div className="text-xl font-black text-[#0545F0] font-mono mt-0.5">
+                                                                    {calculation ? formatINR(calculation.monthlyEMI) : "—"}
+                                                                </div>
+                                                                <div className="text-[10px] text-blue-600 mt-1 font-sans">
+                                                                    Fixed equal installment
+                                                                </div>
+                                                            </div>
+
+                                                            {/* Fixed Monthly Interest */}
+                                                            <div className="p-3.5 rounded-xl bg-amber-50/60 border border-amber-200/80">
+                                                                <div className="text-[10px] text-amber-800 font-bold uppercase tracking-wider">
+                                                                    Fixed Monthly Interest
+                                                                </div>
+                                                                <div className="text-lg font-bold text-amber-700 font-mono mt-0.5">
+                                                                    {calculation ? formatINR(calculation.monthlyInterest) : "—"}
+                                                                </div>
+                                                                <div className="text-[10px] text-amber-700 mt-1 font-sans">
+                                                                    Har month same interest
+                                                                </div>
+                                                            </div>
+
+                                                            {/* Total Flat Interest */}
+                                                            <div className="p-3.5 rounded-xl bg-amber-50/60 border border-amber-200/80">
+                                                                <div className="text-[10px] text-amber-800 font-bold uppercase tracking-wider">
+                                                                    Total Flat Interest
+                                                                </div>
+                                                                <div className="text-lg font-bold text-amber-700 font-mono mt-0.5">
+                                                                    {calculation ? formatINR(calculation.totalInterest) : "—"}
+                                                                </div>
+                                                                <div className="text-[10px] text-amber-700 mt-1 font-sans">
+                                                                    {calculation && loanDuration > 0 ? `${loanDuration} × ${formatINR(calculation.monthlyInterest)}` : "—"}
+                                                                </div>
+                                                            </div>
+
+                                                            {/* Total Amount Payable */}
+                                                            <div className="p-3.5 rounded-xl bg-slate-900 text-white border border-slate-800">
+                                                                <div className="text-[10px] text-slate-300 font-bold uppercase tracking-wider">
+                                                                    Total Payable
+                                                                </div>
+                                                                <div className="text-lg font-black font-mono mt-0.5 text-white">
+                                                                    {calculation ? formatINR(calculation.totalAmountPayable) : "—"}
+                                                                </div>
+                                                                <div className="text-[10px] text-slate-400 mt-1 font-sans">
+                                                                    Principal + Flat Interest
+                                                                </div>
+                                                            </div>
+                                                        </div>
+
+                                                        <div className="p-3 rounded-xl bg-amber-50/50 border border-amber-100 text-xs text-amber-900 flex items-start gap-2">
+                                                            <span className="text-sm">📌</span>
+                                                            <div>
+                                                                <strong>Flat Interest Basis Selected:</strong> Har mahine interest poore shuruwati principal (<strong>{calculation ? formatINR(calculation.principalAmount) : "₹0"}</strong>) par fix (<strong>{calculation ? formatINR(calculation.monthlyInterest) : "₹0"}/mo</strong>) lagta hai. Monthly EMI <strong>{calculation ? formatINR(calculation.monthlyEMI) : "₹0"}</strong> fix rahegi.
+                                                            </div>
+                                                        </div>
+                                                    </>
+                                                )}
                                             </div>
-                                        </div>
-
-                                        {/* CASE 1: Monthly Interest - Fixed Monthly */}
-                                        {repaymentType === "monthly_interest" && calculationMethod === "fixed_monthly" && (
-                                            <>
-                                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                                                    {/* Monthly Interest Due */}
-                                                    <div className="p-3.5 rounded-xl bg-purple-50/70 border border-purple-200/80">
-                                                        <div className="text-[10px] text-purple-800 font-bold uppercase tracking-wider">
-                                                            Monthly Interest Due
-                                                        </div>
-                                                        <div className="text-xl font-black text-purple-700 font-mono mt-0.5">
-                                                            {calculation ? formatINR(calculation.monthlyInterest) : "—"}
-                                                        </div>
-                                                        <div className="text-[10px] text-purple-600 mt-1 font-sans">
-                                                            User har month pay karega
-                                                        </div>
-                                                    </div>
-
-                                                    {/* Outstanding Principal */}
-                                                    <div className="p-3.5 rounded-xl bg-blue-50/60 border border-blue-200/80">
-                                                        <div className="text-[10px] text-blue-800 font-bold uppercase tracking-wider">
-                                                            Outstanding Principal
-                                                        </div>
-                                                        <div className="text-lg font-bold text-blue-700 font-mono mt-0.5">
-                                                            {calculation ? formatINR(calculation.outstandingPrincipal) : "—"}
-                                                        </div>
-                                                        <div className="text-[10px] text-blue-600 mt-1 font-sans">
-                                                            Alag se repay hoga
-                                                        </div>
-                                                    </div>
-
-                                                    {/* Total Interest (Projected) */}
-                                                    <div className="p-3.5 rounded-xl bg-amber-50/60 border border-amber-200/80">
-                                                        <div className="text-[10px] text-amber-800 font-bold uppercase tracking-wider">
-                                                            {loanDuration}m Total Interest
-                                                        </div>
-                                                        <div className="text-lg font-bold text-amber-700 font-mono mt-0.5">
-                                                            {calculation ? formatINR(calculation.totalInterest) : "—"}
-                                                        </div>
-                                                        <div className="text-[10px] text-amber-700 mt-1 font-sans">
-                                                            {calculation && loanDuration > 0 ? `${loanDuration} × ${formatINR(calculation.monthlyInterest)}` : "—"}
-                                                        </div>
-                                                    </div>
-
-                                                    {/* Total Settlement Amount */}
-                                                    <div className="p-3.5 rounded-xl bg-slate-900 text-white border border-slate-800">
-                                                        <div className="text-[10px] text-slate-300 font-bold uppercase tracking-wider">
-                                                            Total Settlement
-                                                        </div>
-                                                        <div className="text-lg font-black font-mono mt-0.5 text-white">
-                                                            {calculation ? formatINR(calculation.totalAmountPayable) : "—"}
-                                                        </div>
-                                                        <div className="text-[10px] text-slate-400 mt-1 font-sans">
-                                                            Principal + All Interest
-                                                        </div>
-                                                    </div>
-                                                </div>
-
-                                                <div className="p-3 rounded-xl bg-purple-50/50 border border-purple-100 text-xs text-purple-900 flex items-start gap-2">
-                                                    <span className="text-sm">📌</span>
-                                                    <div>
-                                                        <strong>Fixed Monthly Interest Selected:</strong> Borrower har mahine sirf <strong>{calculation ? formatINR(calculation.monthlyInterest) : "₹0"}</strong> ka interest pay karega. Mool-rakam (Principal: <strong>{calculation ? formatINR(calculation.principalAmount) : "₹0"}</strong>) alag se repay hone tak barkarar rahegi.
-                                                    </div>
-                                                </div>
-                                            </>
-                                        )}
-
-                                        {/* CASE 2: Monthly Interest - Daily Pro-rata */}
-                                        {repaymentType === "monthly_interest" && calculationMethod === "daily" && (
-                                            <>
-                                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                                                    {/* Daily Interest Rate */}
-                                                    <div className="p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-200/80">
-                                                        <div className="text-[10px] text-indigo-800 font-bold uppercase tracking-wider">
-                                                            Daily Interest Rate
-                                                        </div>
-                                                        <div className="text-xl font-black text-indigo-700 font-mono mt-0.5">
-                                                            {calculation
-                                                                ? formatINR(Number(((calculation.principalAmount * (calculation.monthlyRate / 100)) / 30).toFixed(2)))
-                                                                : "—"}
-                                                            <span className="text-xs font-semibold text-indigo-500 font-sans"> /day</span>
-                                                        </div>
-                                                        <div className="text-[10px] text-indigo-600 mt-1 font-sans">
-                                                            Har din ka pro-rata hisaab
-                                                        </div>
-                                                    </div>
-
-                                                    {/* Est. 30 Days Interest */}
-                                                    <div className="p-3.5 rounded-xl bg-purple-50/60 border border-purple-200/80">
-                                                        <div className="text-[10px] text-purple-800 font-bold uppercase tracking-wider">
-                                                            Est. Monthly Interest
-                                                        </div>
-                                                        <div className="text-lg font-bold text-purple-700 font-mono mt-0.5">
-                                                            {calculation ? formatINR(calculation.monthlyInterest) : "—"}
-                                                        </div>
-                                                        <div className="text-[10px] text-purple-600 mt-1 font-sans">
-                                                            ~30 dino ka interest
-                                                        </div>
-                                                    </div>
-
-                                                    {/* Outstanding Principal */}
-                                                    <div className="p-3.5 rounded-xl bg-blue-50/60 border border-blue-200/80">
-                                                        <div className="text-[10px] text-blue-800 font-bold uppercase tracking-wider">
-                                                            Outstanding Principal
-                                                        </div>
-                                                        <div className="text-lg font-bold text-blue-700 font-mono mt-0.5">
-                                                            {calculation ? formatINR(calculation.outstandingPrincipal) : "—"}
-                                                        </div>
-                                                        <div className="text-[10px] text-blue-600 mt-1 font-sans">
-                                                            Principal amount pending
-                                                        </div>
-                                                    </div>
-
-                                                    {/* Settlement Rule */}
-                                                    <div className="p-3.5 rounded-xl bg-slate-900 text-white border border-slate-800">
-                                                        <div className="text-[10px] text-slate-300 font-bold uppercase tracking-wider">
-                                                            Settlement Rule
-                                                        </div>
-                                                        <div className="text-sm font-black font-mono mt-1 text-white">
-                                                            Principal + (Days × Daily)
-                                                        </div>
-                                                        <div className="text-[10px] text-slate-400 mt-1 font-sans">
-                                                            Active dino ka hisaab
-                                                        </div>
-                                                    </div>
-                                                </div>
-
-                                                <div className="p-3 rounded-xl bg-indigo-50/50 border border-indigo-100 text-xs text-indigo-900 flex items-start gap-2">
-                                                    <span className="text-sm">📌</span>
-                                                    <div>
-                                                        <strong>Daily Pro-rata Basis Selected:</strong> Borrower jitne din loan active rakhega, keval utne dino ka per-day (approx <strong>{calculation ? formatINR(Number(((calculation.principalAmount * (calculation.monthlyRate / 100)) / 30).toFixed(2))) : "₹0"}/day</strong>) interest calculate hoga. Beech mein kisi bhi din settle karne par actual active dino ka hisaab banega.
-                                                    </div>
-                                                </div>
-                                            </>
-                                        )}
-
-                                        {/* CASE 3: EMI - Reducing Balance */}
-                                        {repaymentType === "emi" && calculationMethod === "reducing_balance" && (
-                                            <>
-                                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                                                    {/* Monthly EMI */}
-                                                    <div className="p-3.5 rounded-xl bg-emerald-50/60 border border-emerald-200/80">
-                                                        <div className="text-[10px] text-emerald-800 font-bold uppercase tracking-wider">
-                                                            Monthly EMI
-                                                        </div>
-                                                        <div className="text-xl font-black text-emerald-700 font-mono mt-0.5">
-                                                            {calculation ? formatINR(calculation.monthlyEMI) : "—"}
-                                                        </div>
-                                                        <div className="text-[10px] text-emerald-600 mt-1 font-sans">
-                                                            Principal + Reducing Interest
-                                                        </div>
-                                                    </div>
-
-                                                    {/* Monthly Interest (M1) */}
-                                                    <div className="p-3.5 rounded-xl bg-amber-50/60 border border-amber-200/80">
-                                                        <div className="text-[10px] text-amber-800 font-bold uppercase tracking-wider">
-                                                            Month 1 Interest
-                                                        </div>
-                                                        <div className="text-lg font-bold text-amber-700 font-mono mt-0.5">
-                                                            {calculation ? formatINR(calculation.monthlyInterest) : "—"}
-                                                        </div>
-                                                        <div className="text-[10px] text-amber-700 mt-1 font-sans">
-                                                            Decreases every month
-                                                        </div>
-                                                    </div>
-
-                                                    {/* Total Interest */}
-                                                    <div className="p-3.5 rounded-xl bg-amber-50/60 border border-amber-200/80">
-                                                        <div className="text-[10px] text-amber-800 font-bold uppercase tracking-wider">
-                                                            Total Interest
-                                                        </div>
-                                                        <div className="text-lg font-bold text-amber-700 font-mono mt-0.5">
-                                                            {calculation ? formatINR(calculation.totalInterest) : "—"}
-                                                        </div>
-                                                        <div className="text-[10px] text-amber-700 mt-1 font-sans">
-                                                            {calculation && loanDuration > 0 ? `Over ${loanDuration} months` : "—"}
-                                                        </div>
-                                                    </div>
-
-                                                    {/* Total Amount Payable */}
-                                                    <div className="p-3.5 rounded-xl bg-slate-900 text-white border border-slate-800">
-                                                        <div className="text-[10px] text-slate-300 font-bold uppercase tracking-wider">
-                                                            Total Payable
-                                                        </div>
-                                                        <div className="text-lg font-black font-mono mt-0.5 text-white">
-                                                            {calculation ? formatINR(calculation.totalAmountPayable) : "—"}
-                                                        </div>
-                                                        <div className="text-[10px] text-slate-400 mt-1 font-sans">
-                                                            Loan fully cleared (₹0 balance)
-                                                        </div>
-                                                    </div>
-                                                </div>
-
-                                            </>
-                                        )}
-
-                                        {/* CASE 4: EMI - Flat Interest */}
-                                        {repaymentType === "emi" && calculationMethod === "flat" && (
-                                            <>
-                                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                                                    {/* Monthly Flat EMI */}
-                                                    <div className="p-3.5 rounded-xl bg-blue-50/70 border border-blue-200/80">
-                                                        <div className="text-[10px] text-blue-800 font-bold uppercase tracking-wider">
-                                                            Monthly Flat EMI
-                                                        </div>
-                                                        <div className="text-xl font-black text-[#0545F0] font-mono mt-0.5">
-                                                            {calculation ? formatINR(calculation.monthlyEMI) : "—"}
-                                                        </div>
-                                                        <div className="text-[10px] text-blue-600 mt-1 font-sans">
-                                                            Fixed equal installment
-                                                        </div>
-                                                    </div>
-
-                                                    {/* Fixed Monthly Interest */}
-                                                    <div className="p-3.5 rounded-xl bg-amber-50/60 border border-amber-200/80">
-                                                        <div className="text-[10px] text-amber-800 font-bold uppercase tracking-wider">
-                                                            Fixed Monthly Interest
-                                                        </div>
-                                                        <div className="text-lg font-bold text-amber-700 font-mono mt-0.5">
-                                                            {calculation ? formatINR(calculation.monthlyInterest) : "—"}
-                                                        </div>
-                                                        <div className="text-[10px] text-amber-700 mt-1 font-sans">
-                                                            Har month same interest
-                                                        </div>
-                                                    </div>
-
-                                                    {/* Total Flat Interest */}
-                                                    <div className="p-3.5 rounded-xl bg-amber-50/60 border border-amber-200/80">
-                                                        <div className="text-[10px] text-amber-800 font-bold uppercase tracking-wider">
-                                                            Total Flat Interest
-                                                        </div>
-                                                        <div className="text-lg font-bold text-amber-700 font-mono mt-0.5">
-                                                            {calculation ? formatINR(calculation.totalInterest) : "—"}
-                                                        </div>
-                                                        <div className="text-[10px] text-amber-700 mt-1 font-sans">
-                                                            {calculation && loanDuration > 0 ? `${loanDuration} × ${formatINR(calculation.monthlyInterest)}` : "—"}
-                                                        </div>
-                                                    </div>
-
-                                                    {/* Total Amount Payable */}
-                                                    <div className="p-3.5 rounded-xl bg-slate-900 text-white border border-slate-800">
-                                                        <div className="text-[10px] text-slate-300 font-bold uppercase tracking-wider">
-                                                            Total Payable
-                                                        </div>
-                                                        <div className="text-lg font-black font-mono mt-0.5 text-white">
-                                                            {calculation ? formatINR(calculation.totalAmountPayable) : "—"}
-                                                        </div>
-                                                        <div className="text-[10px] text-slate-400 mt-1 font-sans">
-                                                            Principal + Flat Interest
-                                                        </div>
-                                                    </div>
-                                                </div>
-
-                                                <div className="p-3 rounded-xl bg-amber-50/50 border border-amber-100 text-xs text-amber-900 flex items-start gap-2">
-                                                    <span className="text-sm">📌</span>
-                                                    <div>
-                                                        <strong>Flat Interest Basis Selected:</strong> Har mahine interest poore shuruwati principal (<strong>{calculation ? formatINR(calculation.principalAmount) : "₹0"}</strong>) par fix (<strong>{calculation ? formatINR(calculation.monthlyInterest) : "₹0"}/mo</strong>) lagta hai. Monthly EMI <strong>{calculation ? formatINR(calculation.monthlyEMI) : "₹0"}</strong> fix rahegi.
-                                                    </div>
-                                                </div>
-                                            </>
-                                        )}
-                                    </div>
                                         </>
                                     )}
                                 </div>
